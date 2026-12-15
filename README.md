@@ -1,3 +1,7 @@
+<p align="center">
+  <img alt="header" src="https://shieldcn.dev/header/grid.svg?title=InoQr-Frontend&amp;subtitle=A+platform+for+creating+and+managing+static+and+dynamic+QR+codes.&amp;logo=https%3A%2F%2Fassets-frizzlabs.duckdns.org%2Finoqr%2Flogo.png&amp;logoColor=ffffff&amp;mode=light" />
+</p>
+
 <div align="center">
 
 # INOQR
