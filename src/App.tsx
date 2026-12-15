@@ -1,0 +1,89 @@
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Footer } from "./components/layout/Footer";
+import { MinimalFooter } from "./components/layout/MinimalFooter";
+import { Navbar } from "./components/layout/Navbar";
+import { CustomCursor } from "./components/motion/CustomCursor";
+import { ContributorsPage } from "./pages/ContributorsPage";
+import { DynamicGeneratorPage } from "./pages/DynamicGeneratorPage";
+import { LandingPage } from "./pages/LandingPage";
+import { MyQRsPage } from "./pages/MyQRsPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ShortLinkRedirect } from "./pages/ShortLinkRedirect";
+import { SignInPage } from "./pages/SignInPage";
+import { StaticGeneratorPage } from "./pages/StaticGeneratorPage";
+import { AuthProvider } from "./services/auth";
+import { ThemeProvider } from "./services/theme";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.4 });
+  return (
+    <motion.div
+      aria-hidden
+      className="fixed inset-x-0 top-0 z-50 h-[2px] origin-left bg-accent"
+      style={{ scaleX }}
+    />
+  );
+}
+
+function AnimatedRoutes() {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -8 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/signin" element={<SignInPage />} />
+          <Route path="/create/static" element={<StaticGeneratorPage />} />
+          <Route path="/create/dynamic" element={<DynamicGeneratorPage />} />
+          <Route path="/contributors" element={<ContributorsPage />} />
+          <Route path="/my-qrs" element={<MyQRsPage />} />
+          <Route path="/r/:slug" element={<ShortLinkRedirect />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+function SiteFooter() {
+  const { pathname } = useLocation();
+  return pathname === "/" ? <Footer /> : <MinimalFooter />;
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <div className="flex min-h-screen flex-col bg-canvas text-ink">
+            <CustomCursor />
+            <ScrollProgress />
+            <ScrollToTop />
+            <Navbar />
+            <main className="flex-1 pt-[72px]">
+              <AnimatedRoutes />
+            </main>
+            <SiteFooter />
+          </div>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}

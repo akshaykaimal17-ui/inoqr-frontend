@@ -1,0 +1,148 @@
+import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { resolveEyeArt, type QREyeArt } from "../../lib/qr-art";
+import { glyphOnWhiteTile } from "../../lib/qr-color";
+import { builtinLogoDataUrl } from "../../lib/qr-logos";
+import { motifInner } from "../../lib/qr-motifs";
+import { isLogoActive } from "../../lib/qr-style";
+import { shortUrl } from "../../services/dynamic-store";
+import type { DynamicLink, QRCustomization } from "../../types";
+import { DEFAULT_QR_CUSTOMIZATION } from "../../types";
+import { Button } from "../ui/Button";
+import { FieldError, Input } from "../ui/Input";
+import { CustomizePanel } from "./CustomizePanel";
+import { QRPreview } from "./QRPreview";
+import type { StyledQRExportHandle } from "./StyledQRCode";
+
+/** Opens the saved design of one dynamic link for editing. */
+export function QRCustomizeDialog({
+  link,
+  onSave,
+  onClose,
+}: {
+  link: DynamicLink;
+  onSave: (custom: QRCustomization, destination: string) => void;
+  onClose: () => void;
+}) {
+  const [custom, setCustom] = useState<QRCustomization>({
+    ...DEFAULT_QR_CUSTOMIZATION,
+    ...(link.custom ?? {}),
+  });
+  const [destination, setDestination] = useState(link.destination);
+  const [error, setError] = useState("");
+  const qrApiRef = useRef<StyledQRExportHandle | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const logoImage = useMemo(() => {
+    if (custom.logoType === "builtin" && custom.builtinLogo) {
+      return builtinLogoDataUrl(custom.builtinLogo, glyphOnWhiteTile(custom.foregroundColor));
+    }
+    if (custom.logoType === "upload") return custom.uploadedLogo;
+    return null;
+  }, [custom.logoType, custom.builtinLogo, custom.uploadedLogo, custom.foregroundColor]);
+
+  const motif = useMemo(() => {
+    const inner = motifInner(custom.moduleMotif);
+    return inner ? { inner, color: custom.foregroundColor, gradient: custom.fgGradient } : null;
+  }, [custom.moduleMotif, custom.foregroundColor, custom.fgGradient]);
+  const eyes = useMemo<QREyeArt | null>(() => resolveEyeArt(custom), [custom]);
+
+  const save = () => {
+    const next = destination.trim();
+    if (!/^https?:\/\/.+\..+/.test(next)) {
+      setError("Destination must start with http:// or https://");
+      return;
+    }
+    setError("");
+    onSave(custom, next);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm"
+      onMouseDown={onClose}
+    >
+      <div
+        className="my-6 w-full max-w-[880px] rounded-xl border border-hairline bg-canvas p-5 shadow-card md:p-6"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="mono-label text-[11px] font-medium text-faint">Customize QR</p>
+            <h2 className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">{link.title}</h2>
+            <p className="mt-1 break-all text-[13px] font-medium text-accent">{shortUrl(link.slug)}</p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close customization"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-canvas-soft hover:text-ink"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="mt-5">
+          <label className="field-label" htmlFor="qr-destination">Destination URL</label>
+          <Input
+            id="qr-destination"
+            value={destination}
+            placeholder="https://example.com/…"
+            onChange={(e) => {
+              setDestination(e.target.value);
+              setError("");
+            }}
+          />
+          <FieldError message={error || undefined} />
+          <p className="field-hint">The QR contains this URL. Re-export after editing to update already-printed codes.</p>
+        </div>
+
+        <div className="mt-4">
+          <label className="field-label" htmlFor="qr-resolver">Resolver URL</label>
+          <Input
+            id="qr-resolver"
+            value={shortUrl(link.slug)}
+            readOnly
+            aria-label="Resolver URL"
+            className="cursor-default text-muted"
+          />
+          <p className="field-hint">The INOQR short link for this code. Once a redirect backend is connected, it will resolve to the destination above.</p>
+        </div>
+
+        <div className="mt-5 grid gap-5 md:grid-cols-[300px_minmax(0,1fr)]">
+          <div className="mx-auto w-full max-w-[320px]">
+            <QRPreview
+              value={destination.trim() || shortUrl(link.slug)}
+              customization={custom}
+              logoImage={logoImage}
+              motif={motif}
+              eyes={eyes}
+              thinking={false}
+              qrApiRef={qrApiRef}
+              size={180}
+            />
+          </div>
+          <div>
+            <CustomizePanel
+              value={custom}
+              onChange={(patch) => setCustom((c) => ({ ...c, ...patch }))}
+              onReset={() => setCustom({ ...DEFAULT_QR_CUSTOMIZATION })}
+              ecBumped={isLogoActive(custom, logoImage) && custom.errorCorrection !== "H"}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-4">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="accent" onClick={save}>Save changes</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
