@@ -25,7 +25,7 @@ export function FolderSelect({
   className?: string;
   allowCreate?: boolean;
   /** Returns the id of the newly created folder, or null if it wasn't created. */
-  onCreate?: (name: string) => string | null;
+  onCreate?: (name: string) => string | null | Promise<string | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -49,9 +49,9 @@ export function FolderSelect({
     setCreating(false);
   };
 
-  const add = () => {
+  const add = async () => {
     if (!onCreate) return;
-    const createdId = onCreate(name.trim());
+    const createdId = await onCreate(name.trim());
     setName("");
     setCreating(false);
     if (createdId) choose(createdId);
@@ -120,7 +120,7 @@ export function FolderSelect({
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        add();
+                        void add();
                       }
                       if (e.key === "Escape") setCreating(false);
                     }}
@@ -128,7 +128,7 @@ export function FolderSelect({
                   />
                   <button
                     type="button"
-                    onClick={add}
+                    onClick={() => void add()}
                     disabled={!name.trim()}
                     className="h-9 shrink-0 rounded-sm bg-accent px-2.5 text-[12px] font-semibold text-white disabled:opacity-50"
                   >

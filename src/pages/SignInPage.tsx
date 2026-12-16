@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiUrl } from "../services/api";
 import { Button } from "../components/ui/Button";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { useAuth } from "../services/auth";
@@ -26,21 +27,22 @@ function GoogleG() {
 export function SignInPage() {
   const { user, signInWithGoogle, signInWithGitHub, signOut } = useAuth();
   const [loading, setLoading] = useState<"google" | "github" | null>(null);
-  const [error, setError] = useState("");
   const nav = useNavigate();
 
-  const onProvider = async (provider: "google" | "github") => {
+  // Returning from the OAuth provider (or browser Back) can restore this page
+  // from the back/forward cache with `loading` still set. Clear it on restore.
+  useEffect(() => {
+    const clear = () => setLoading(null);
+    window.addEventListener("pageshow", clear);
+    return () => window.removeEventListener("pageshow", clear);
+  }, []);
+
+  const onProvider = (provider: "google" | "github") => {
     setLoading(provider);
-    setError("");
-    try {
-      if (provider === "google") await signInWithGoogle();
-      else await signInWithGitHub();
-      nav("/create/dynamic", { replace: true });
-    } catch {
-      setError(`${provider === "google" ? "Google" : "GitHub"} sign-in failed. Please try again.`);
-    } finally {
-      setLoading(null);
-    }
+    // Full-page redirect to the backend; the browser returns to this route
+    // after the OAuth callback sets the HttpOnly session cookie.
+    if (provider === "google") signInWithGoogle();
+    else signInWithGitHub();
   };
 
   return (
@@ -71,9 +73,8 @@ export function SignInPage() {
               <Button variant="outline" className="w-full" loading={loading === "github"} icon={loading !== "github" && <GitHubMark />} onClick={() => onProvider("github")}>
                 {loading === "github" ? "Connecting to GitHub…" : "Continue with GitHub"}
               </Button>
-              {error && <p role="alert" className="field-error">{error}</p>}
               <p className="mt-4 text-center text-[12px] leading-relaxed text-faint">
-                Demo OAuth — no real credentials leave your browser.
+                You'll be redirected to {apiUrl("/")} to sign in securely, then brought back here.
                 <br />By continuing you agree to the studio terms.
               </p>
             </div>

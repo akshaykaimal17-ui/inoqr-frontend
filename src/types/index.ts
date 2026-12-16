@@ -18,19 +18,20 @@ export interface StaticFormState {
   smsBody: string;
 }
 
+/** Mirrors the backend `QrCodeResponse` (`docs/QR_CODES.md`). */
 export interface DynamicLink {
   id: string;
-  title: string;
-  /** Auto-generated from the title — no longer a user-editable field. */
+  /** Server-generated 8-character short code; the canonical display name. */
   slug: string;
   destination: string;
+  /** Backend-issued short link (`{API_BASE_URL}/r/{slug}/`) encoded in the QR. */
+  resolverUrl: string;
   scans: number;
   updatedAt: string;
   createdAt: string;
-  active: boolean;
   /** null / missing = Root folder. */
   folderId?: string | null;
-  /** Saved design snapshot for this link, used when reopening its customization. */
+  /** Client-only rendering snapshot — the backend does not store designs. */
   custom?: QRCustomization;
 }
 

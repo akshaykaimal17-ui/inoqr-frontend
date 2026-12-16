@@ -53,7 +53,7 @@ export function ConfirmDeleteDialog({
           Delete this QR?
         </h2>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          <span className="font-semibold text-ink">{link.title}</span> ({shortUrl(link.slug)}) will be removed permanently.
+          <span className="font-semibold text-ink">{link.slug}</span> ({shortUrl(link.slug)}) will be removed permanently.
           Printed codes pointing at it will stop working.
         </p>
 

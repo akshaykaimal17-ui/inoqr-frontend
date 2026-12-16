@@ -1,21 +1,19 @@
-# Demo Scope (what the backend will replace)
+# Scope (backend connected)
 
-This build is frontend-only. The following are browser-local stand-ins —
-**do not document them as product behavior.**
+The frontend is wired to the InoQR FastAPI backend. See
+[`BACKEND_INTEGRATION.md`](BACKEND_INTEGRATION.md) for the exact endpoint and
+field mapping.
 
-| Area | Current demo | Real replacement |
-|------|--------------|------------------|
-| Sign-in | `services/auth.tsx` simulates Google/GitHub (900 ms delay, fixed "Ada" profile, `localStorage`) | OAuth redirect flow → `GET /me/` bootstrap, HttpOnly session cookie |
-| Dynamic links | `services/dynamic-store.ts` (`localStorage`, seeded with fake demo links) | `GET/POST/PATCH/DELETE /api/v1/qrs` |
-| Static history | `services/static-history.ts` (`localStorage`, last 24 exports) | Backend persistence or drop |
-| Folders | Not implemented in UI | `GET/POST/PATCH/DELETE /api/v1/folders` |
+| Area | Now |
+| --- | --- |
+| Sign-in | Real Google/GitHub OAuth redirects via `/api/v1/auth/login/*/`, bootstrapped with `GET /me/`, HttpOnly session cookie |
+| Dynamic links | `GET/POST/PATCH/DELETE /api/v1/qrs` via `services/dynamic-store.ts` |
+| Folders | `GET/POST/PATCH/DELETE /api/v1/folders` via `services/folders.ts` |
+| Analytics | `GET /api/v1/analytics/{qr_id}/` shown in the dashboard's per-QR dialog |
+| Short links | `GET /r/{slug}/` on the backend records the scan and redirects |
+| Static history | Still browser-local — the backend has no static-QR or design-persistence API |
 
-## Swap points (minimal diff when backend lands)
-
-1. `services/auth.tsx` — replace mock with redirect + `/me/` bootstrap.
-2. `services/dynamic-store.ts` — replace storage fns with API calls (same signatures where possible); `shortUrl()` must use the real resolver URL.
-3. `services/static-history.ts` — repoint or remove.
-4. `.env.example` — fill `VITE_API_BASE_URL` / OAuth client id.
-5. Remove seed demo links; handle `?error=authentication_failed|server_error` on landing.
-
-UI, theming, QR engine, and customization need no changes for the swap.
+The QR record now mirrors the backend exactly: the `slug` is the display
+name, and there is no title, pause flag or bulk selection. The only
+client-side addition is the QR design snapshot (rendering config) in
+`localStorage` under `inoqr-qr-meta`. See `BACKEND_INTEGRATION.md`.

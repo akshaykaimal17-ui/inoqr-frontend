@@ -12,12 +12,13 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { HeroDotGrid } from "../components/motion/HeroDotGrid";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { Button } from "../components/ui/Button";
 import { Marquee } from "../components/ui/Marquee";
+import { shortUrl } from "../services/dynamic-store";
 
 /* ---------- small pieces ---------- */
 
@@ -51,7 +52,7 @@ function FormatArt({ art }: { art: string }) {
             </div>
             <div className="mt-2 flex items-center gap-1.5 rounded-full bg-canvas-soft px-2.5 py-1.5 text-[11px] font-semibold text-ink">
               <Link2 size={11} className="shrink-0 text-accent" />
-              <span className="truncate">inoqr.app/menu</span>
+              <span className="truncate">example.com/menu</span>
             </div>
           </div>
         </ArtShell>
@@ -140,7 +141,7 @@ function DynamicArt({ art }: { art: string }) {
       <ArtShell>
         <div className="flex items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3.5 py-2.5 text-[12px] font-semibold text-ink shadow-card">
           <Link2 size={13} className="shrink-0 text-accent" />
-          inoqr.app/r/menu-spring
+          {shortUrl("menu-spring")}
         </div>
       </ArtShell>
     );
@@ -176,7 +177,7 @@ function DynamicArt({ art }: { art: string }) {
 }
 
 const FORMATS = [
-  { id: "url", label: "URL", desc: "Link anywhere on the web.", icon: Link2, value: "https://inoqr.app/menu", art: "browser" },
+  { id: "url", label: "URL", desc: "Link anywhere on the web.", icon: Link2, value: "https://example.com/menu", art: "browser" },
   { id: "text", label: "Text", desc: "Plain words, instantly scannable.", icon: Type, value: "Hello from INOQR", art: "lines" },
   { id: "wifi", label: "Wi-Fi", desc: "Join a network without typing.", icon: Wifi, value: "WIFI:T:WPA;S:INOQR-Guest;P:;;", art: "wifi" },
   { id: "vcard", label: "Contact sharing", desc: "Share a contact in one scan.", icon: Contact, value: "BEGIN:VCARD\nVERSION:3.0\nFN:Ada Lovelace\nEND:VCARD", art: "contact" },
@@ -185,9 +186,9 @@ const FORMATS = [
 ];
 
 const DYNAMIC_CARDS = [
-  { icon: Link2, title: "Short links", desc: "inoqr.app/r/menu-spring slugs that stay readable in print.", art: "link" },
+  { icon: Link2, title: "Short links", desc: "Server-generated slugs that stay short in print.", art: "link" },
   { icon: PencilLine, title: "Retarget anytime", desc: "Change the destination after printing. The code never changes.", art: "retarget" },
-  { icon: BarChart3, title: "Scan counts", desc: "See how often each code gets scanned, pause the dead ones.", art: "scans" },
+  { icon: BarChart3, title: "Scan counts", desc: "See how often each code gets scanned — no visitor data collected.", art: "scans" },
 ];
 
 function FloatTile({
@@ -215,8 +216,18 @@ function FloatTile({
 
 /* ---------- page ---------- */
 
+const OAUTH_ERRORS: Record<string, string> = {
+  authentication_failed: "Sign-in was cancelled or failed. Please try again.",
+  server_error: "The sign-in service had a problem. Please try again shortly.",
+  qr_not_found: "That short link doesn't exist or was deleted.",
+};
+
 export function LandingPage() {
   const [tab, setTab] = useState<"static" | "dynamic">("static");
+  const [dismissedError, setDismissedError] = useState(false);
+  const location = useLocation();
+  const errorKey = new URLSearchParams(location.search).get("error") ?? "";
+  const notice = OAUTH_ERRORS[errorKey];
 
   // Buttery scroll-linked hero: content lifts, softens, and settles as you scroll.
   const { scrollY } = useScroll();
@@ -257,6 +268,19 @@ export function LandingPage() {
 
   return (
     <div>
+      {notice && !dismissedError && (
+        <div role="alert" className="shell mt-4 flex items-center justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[13px] font-medium text-amber-700 dark:text-amber-300">
+          <span>{notice}</span>
+          <button
+            onClick={() => setDismissedError(true)}
+            aria-label="Dismiss notice"
+            className="shrink-0 rounded px-2 py-0.5 font-bold hover:bg-amber-500/10"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* HERO */}
       <section className="relative overflow-hidden">
         <HeroDotGrid />
@@ -277,7 +301,7 @@ export function LandingPage() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link to="/create/static">
                 <Button variant="primary" icon={<Zap size={16} />}>
-                  Create a QR <ArrowRight size={16} />
+                  Create a static QR <ArrowRight size={16} />
                 </Button>
               </Link>
               <Link to="/create/dynamic">
@@ -296,7 +320,7 @@ export function LandingPage() {
       <section className="relative overflow-hidden">
         <div className="shell relative py-12 text-center md:py-16">
           <FloatTile className="left-[6%] top-[12%]" duration={6.5}>
-            <MiniQR value="https://inoqr.app/menu" size={64} />
+            <MiniQR value="https://example.com/menu" size={64} />
           </FloatTile>
           <FloatTile className="right-[8%] top-[8%]" duration={7.2} delay={0.8}>
             <div className="grid h-16 w-16 place-items-center rounded-2xl border border-hairline bg-canvas text-accent shadow-card">

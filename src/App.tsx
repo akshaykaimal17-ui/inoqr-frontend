@@ -13,7 +13,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShortLinkRedirect } from "./pages/ShortLinkRedirect";
 import { SignInPage } from "./pages/SignInPage";
 import { StaticGeneratorPage } from "./pages/StaticGeneratorPage";
-import { AuthProvider } from "./services/auth";
+import { AuthProvider, useAuth } from "./services/auth";
 import { ThemeProvider } from "./services/theme";
 
 function ScrollToTop() {
@@ -67,21 +67,42 @@ function SiteFooter() {
   return pathname === "/" ? <Footer /> : <MinimalFooter />;
 }
 
+function AppShell() {
+  const { loading } = useAuth();
+
+  // Bootstrap `GET /me/` before rendering so protected routes never flash
+  // a sign-in gate while the session cookie is still being checked.
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-canvas text-ink">
+        <div className="flex flex-col items-center gap-3">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden />
+          <p className="text-[13px] font-medium text-muted">Loading INOQR…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <CustomCursor />
+      <ScrollProgress />
+      <ScrollToTop />
+      <Navbar />
+      <main className="flex-1 pt-[72px]">
+        <AnimatedRoutes />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <div className="flex min-h-screen flex-col bg-canvas text-ink">
-            <CustomCursor />
-            <ScrollProgress />
-            <ScrollToTop />
-            <Navbar />
-            <main className="flex-1 pt-[72px]">
-              <AnimatedRoutes />
-            </main>
-            <SiteFooter />
-          </div>
+          <AppShell />
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>

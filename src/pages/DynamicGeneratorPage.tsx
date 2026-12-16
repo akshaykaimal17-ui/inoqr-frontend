@@ -15,35 +15,39 @@ import { builtinLogoDataUrl } from "../lib/qr-logos";
 import { motifInner } from "../lib/qr-motifs";
 import { resolveEyeArt, type QREyeArt } from "../lib/qr-art";
 import { customizationKey, isLogoActive } from "../lib/qr-style";
+import { errorMessage } from "../services/api";
 import { useAuth } from "../services/auth";
-import { loadLinks, saveLinks, shortUrl, slugify } from "../services/dynamic-store";
-import { createFolder, loadFolders } from "../services/folders";
+import { createQr, listLinks, setQrMeta, shortUrl } from "../services/dynamic-store";
+import { createFolder, listFolders, type QRFolder } from "../services/folders";
 import type { DynamicLink, QRCustomization } from "../types";
 import { DEFAULT_QR_CUSTOMIZATION } from "../types";
 
 export function DynamicGeneratorPage() {
   const { user } = useAuth();
-  const [links, setLinks] = useState<DynamicLink[]>(() => loadLinks());
-  const [title, setTitle] = useState("");
+  const [links, setLinks] = useState<DynamicLink[]>([]);
   const [destination, setDestination] = useState("");
-  const [folders, setFolders] = useState(() => loadFolders());
+  const [folders, setFolders] = useState<QRFolder[]>([]);
   const [folderId, setFolderId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [custom, setCustom] = useState<QRCustomization>(DEFAULT_QR_CUSTOMIZATION);
   const qrApiRef = useRef<StyledQRExportHandle | null>(null);
 
-  const persist = (next: DynamicLink[]) => {
-    setLinks(next);
-    saveLinks(next);
+  const refresh = async () => {
+    const [nextLinks, nextFolders] = await Promise.all([listLinks(), listFolders()]);
+    setLinks(nextLinks);
+    setFolders(nextFolders);
   };
+
+  useEffect(() => {
+    if (user) void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const activeTarget = useMemo(() => links[0], [links]);
 
-  // The printed QR contains the real destination so it scans anywhere.
-  // The short link stays as the editable label shown in the UI.
-  const previewValue = activeTarget
-    ? activeTarget.destination
-    : destination.trim() || shortUrl(slugify(title) || "link");
+  // The printed QR encodes the backend short link, so retargeting the
+  // destination in My QRs moves every printed code without reprinting.
+  const previewValue = activeTarget ? activeTarget.resolverUrl : destination.trim();
 
   // Resolved center logo (built-in tile, uploaded tile, or none).
   const logoImage = useMemo(() => {
@@ -75,36 +79,29 @@ export function DynamicGeneratorPage() {
   }, [previewSig]);
   const thinking = debouncing || previewSig !== settled || showcaseThinking;
 
-  const createLink = () => {
-    if (!title.trim()) return setFormError("Give your link a title.");
+  const createLink = async () => {
     if (!/^https?:\/\/.+\..+/.test(destination.trim())) return setFormError("Destination must start with http:// or https://");
-    // The short URL is derived from the title; keep it unique automatically.
-    const base = slugify(title);
-    let cleanSlug = base;
-    let suffix = 2;
-    while (links.some((l) => l.slug === cleanSlug)) cleanSlug = `${base}-${suffix++}`;
     setFormError("");
-    const now = new Date().toISOString();
-    const link: DynamicLink = {
-      id: `link-${Date.now()}`,
-      title: title.trim(),
-      slug: cleanSlug,
-      destination: destination.trim(),
-      scans: 0,
-      createdAt: now,
-      updatedAt: now,
-      active: true,
-      folderId,
-      custom,
-    };
-    persist([link, ...links]);
+    try {
+      const created = await createQr(destination.trim(), folderId);
+      // Only the design snapshot is client-side; all QR data comes from the API.
+      setQrMeta(created.id, { custom });
+      setDestination("");
+      await refresh();
+    } catch (error) {
+      setFormError(errorMessage(error));
+    }
   };
 
-  const createFolderHere = (name: string): string | null => {
-    const next = createFolder(name, folders);
-    if (next === folders) return null;
-    setFolders(next);
-    return next[next.length - 1].id;
+  const createFolderHere = async (name: string): Promise<string | null> => {
+    try {
+      const folder = await createFolder(name);
+      setFolders((prev) => [...prev, folder]);
+      return folder.id;
+    } catch (error) {
+      setFormError(errorMessage(error));
+      return null;
+    }
   };
 
   if (!user) {
@@ -160,7 +157,7 @@ export function DynamicGeneratorPage() {
             <QRPreview value={previewValue} customization={custom} logoImage={logoImage} motif={motif} eyes={eyes} thinking={thinking} qrApiRef={qrApiRef} />
           </div>
           <p className="mt-3 break-all rounded-md bg-canvas-soft p-3 text-[13px] font-medium">
-            {shortUrl(activeTarget?.slug ?? (slugify(title) || "link"))}
+            {shortUrl(activeTarget?.slug ?? "link")}
           </p>
           <div className="mt-3">
             <QRDownloadActions value={previewValue} qrApiRef={qrApiRef} filenameBase={`inoqr-dynamic-${activeTarget?.slug ?? "link"}`} />
@@ -170,10 +167,12 @@ export function DynamicGeneratorPage() {
     >
       {/* CREATE */}
       <h2 className="text-[15px] font-bold tracking-tight">New dynamic link</h2>
+      <p className="field-hint">The backend generates the short link (slug) when the QR is created.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="field-label" htmlFor="d-title">Title</label>
-          <Input id="d-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring menu" />
+        <div className="sm:col-span-2">
+          <label className="field-label" htmlFor="d-dest">Destination URL</label>
+          <Input id="d-dest" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://example.com/…" />
+          <p className="field-hint">The QR encodes the short link; the backend redirects scans to this destination, so you can retarget it later without reprinting.</p>
         </div>
         <div>
           <label className="field-label" htmlFor="d-folder">Folder</label>
@@ -185,12 +184,7 @@ export function DynamicGeneratorPage() {
             allowCreate
             onCreate={createFolderHere}
           />
-          <p className="field-hint">Short link: inoqr.app/r/{slugify(title) || "link"}</p>
-        </div>
-        <div className="sm:col-span-2">
-          <label className="field-label" htmlFor="d-dest">Destination URL</label>
-          <Input id="d-dest" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://example.com/…" />
-          <p className="field-hint">The QR encodes this URL, so it scans without a redirect service. Re-export after editing to update printed codes.</p>
+          <p className="field-hint">Optional — links can live at the root.</p>
         </div>
       </div>
       <FieldError message={formError || undefined} />

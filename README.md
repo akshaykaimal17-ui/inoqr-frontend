@@ -26,6 +26,7 @@ This repository contains the frontend implementation of **INOQR**, a QR code gen
 
 The application provides an intuitive interface for generating static and dynamic QR codes, customizing their appearance, and managing created QR codes through a centralized dashboard.
 
+
 ## Features
 
 - **Static QR Generation** — Create QR codes with customizable designs.
@@ -34,6 +35,7 @@ The application provides an intuitive interface for generating static and dynami
 - **Export Options** — Download QR codes in PNG and SVG formats.
 - **QR Management** — Access and organize generated QR codes.
 - **Scan Analytics Interface** — View scan-related information for dynamic QR codes.
+
 
 ## Tech Stack
 
@@ -58,8 +60,8 @@ The development server will display its local URL in the terminal.
 
 ## Related Repository
 
-**INOQR Backend:** [inovus-labs/inoqr-backend](https://github.com/inovus-labs/inoqr-backend)
 
+**INOQR Backend:** [inovus-labs/inoqr-backend](https://github.com/inovus-labs/inoqr-backend)
 ---
 
 <div align="center">

@@ -11,7 +11,7 @@ export const STATIC_KINDS: { id: StaticQRKind; label: string; hint: string }[] =
 
 export const DEFAULT_STATIC_FORM: StaticFormState = {
   kind: "url",
-  url: "https://inoqr.app",
+  url: "https://example.com",
   text: "Hello from INOQR",
   wifiSsid: "INOQR-Guest",
   wifiPassword: "",

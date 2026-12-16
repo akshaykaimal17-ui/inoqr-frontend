@@ -76,8 +76,8 @@ export function QRCustomizeDialog({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="mono-label text-[11px] font-medium text-faint">Customize QR</p>
-            <h2 className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">{link.title}</h2>
-            <p className="mt-1 break-all text-[13px] font-medium text-accent">{shortUrl(link.slug)}</p>
+            <h2 className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">{link.slug}</h2>
+            <p className="mt-1 break-all text-[13px] font-medium text-accent">{link.resolverUrl || shortUrl(link.slug)}</p>
           </div>
           <button
             onClick={onClose}
@@ -107,18 +107,18 @@ export function QRCustomizeDialog({
           <label className="field-label" htmlFor="qr-resolver">Resolver URL</label>
           <Input
             id="qr-resolver"
-            value={shortUrl(link.slug)}
+            value={link.resolverUrl || shortUrl(link.slug)}
             readOnly
             aria-label="Resolver URL"
             className="cursor-default text-muted"
           />
-          <p className="field-hint">The INOQR short link for this code. Once a redirect backend is connected, it will resolve to the destination above.</p>
+          <p className="field-hint">The short link encoded in the QR. The backend resolves it to the destination above and records anonymous scan counts.</p>
         </div>
 
         <div className="mt-5 grid gap-5 md:grid-cols-[300px_minmax(0,1fr)]">
           <div className="mx-auto w-full max-w-[320px]">
             <QRPreview
-              value={destination.trim() || shortUrl(link.slug)}
+              value={link.resolverUrl || destination.trim() || shortUrl(link.slug)}
               customization={custom}
               logoImage={logoImage}
               motif={motif}

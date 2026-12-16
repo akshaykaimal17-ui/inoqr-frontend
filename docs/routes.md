@@ -10,7 +10,7 @@ scroll-to-top, and a scroll progress bar. The navbar is a floating pill
 | `/create/static` | Static generator | Public | 6 content types, Customize panel, live preview, PNG/SVG export |
 | `/create/dynamic` | Dynamic studio | Required | Short links, retargeting, scan counts, pause/resume, same Customize panel; signed-out visitors get a sign-in gate |
 | `/my-qrs` | Dashboard | Required | Separate Static (export history) and Dynamic (links) tabs, per-item delete |
-| `/signin` | Sign in | Public | Google + GitHub demo buttons; redirects to the dynamic studio |
+| `/signin` | Sign in | Public | Google + GitHub buttons redirect to the backend OAuth flow and return to the original route |
 | `/contributors` | Contributors | Public | Editorial team page (data in `src/data/contributors.ts`) |
 | `*` | 404 | Public | Not-found page |
 

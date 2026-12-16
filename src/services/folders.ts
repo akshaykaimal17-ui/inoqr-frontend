@@ -1,64 +1,79 @@
+import { apiFetch } from "./api";
+
 /**
- * Folder layer for dynamic links.
- * A missing / unknown folderId means "no folder" — so deleting a folder
- * leaves its links outside any folder instead of orphaning them.
+ * Folder layer backed by the backend (`docs/FOLDERS.md`).
+ * Deleting a folder unassigns its QR codes (the backend keeps the codes).
  */
+
 export interface QRFolder {
   id: string;
   name: string;
   createdAt: string;
+  updatedAt: string;
 }
 
-const KEY = "inoqr-folders";
-
-export function loadFolders(): QRFolder[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as QRFolder[]) : [];
-  } catch {
-    return [];
-  }
+interface FolderApi {
+  id: string;
+  user_id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export function saveFolders(folders: QRFolder[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(folders));
-  } catch {
-    /* storage full or unavailable — folders just won't persist */
-  }
+interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
-export function createFolder(name: string, folders: QRFolder[]): QRFolder[] {
+function hydrate(folder: FolderApi): QRFolder {
+  return {
+    id: folder.id,
+    name: folder.name,
+    createdAt: folder.created_at,
+    updatedAt: folder.updated_at,
+  };
+}
+
+export async function listFolders(): Promise<QRFolder[]> {
+  const data = await apiFetch<Paged<FolderApi>>(
+    "/api/v1/folders/?page=1&page_size=100",
+  );
+  return data.items.map(hydrate);
+}
+
+export async function createFolder(name: string): Promise<QRFolder> {
   const clean = name.trim().slice(0, 40);
-  if (!clean) return folders;
-  if (folders.some((f) => f.name.toLowerCase() === clean.toLowerCase())) return folders;
-  const next = [
-    ...folders,
-    { id: `folder-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: clean, createdAt: new Date().toISOString() },
-  ];
-  saveFolders(next);
-  return next;
+  if (!clean) throw new Error("Folder name cannot be empty");
+  return hydrate(
+    await apiFetch<FolderApi>("/api/v1/folders/", {
+      method: "POST",
+      body: JSON.stringify({ name: clean }),
+    }),
+  );
 }
 
-export function renameFolder(id: string, name: string, folders: QRFolder[]): QRFolder[] {
+export async function renameFolder(id: string, name: string): Promise<QRFolder> {
   const clean = name.trim().slice(0, 40);
-  if (!clean) return folders;
-  if (folders.some((f) => f.id !== id && f.name.toLowerCase() === clean.toLowerCase())) return folders;
-  const next = folders.map((f) => (f.id === id ? { ...f, name: clean } : f));
-  saveFolders(next);
-  return next;
+  if (!clean) throw new Error("Folder name cannot be empty");
+  return hydrate(
+    await apiFetch<FolderApi>(`/api/v1/folders/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify({ name: clean }),
+    }),
+  );
 }
 
-export function deleteFolder(id: string, folders: QRFolder[]): QRFolder[] {
-  const next = folders.filter((f) => f.id !== id);
-  saveFolders(next);
-  return next;
+export async function deleteFolder(id: string): Promise<void> {
+  await apiFetch<void>(`/api/v1/folders/${id}/`, { method: "DELETE" });
 }
 
-/** Unknown ids (e.g. a folder that was deleted) resolve back to Root. */
-export function effectiveFolderId(folders: QRFolder[], id: string | null | undefined): string | null {
+/** Unknown ids (e.g. a folder deleted elsewhere) resolve back to Root. */
+export function effectiveFolderId(
+  folders: QRFolder[],
+  id: string | null | undefined,
+): string | null {
   return id && folders.some((f) => f.id === id) ? id : null;
 }
 

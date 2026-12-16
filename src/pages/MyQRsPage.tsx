@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -13,8 +14,9 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { MotionReveal } from "../components/motion/MotionReveal";
+import { AnalyticsDialog } from "../components/qr/AnalyticsDialog";
 import { ConfirmDeleteDialog } from "../components/qr/ConfirmDeleteDialog";
 import { QRCustomizeDialog } from "../components/qr/QRCustomizeDialog";
 import { StyledQRCode, type QRMotif } from "../components/qr/StyledQRCode";
@@ -27,12 +29,19 @@ import { copyText } from "../lib/qr-export";
 import { builtinLogoDataUrl } from "../lib/qr-logos";
 import { motifInner } from "../lib/qr-motifs";
 import { buildStyledQR } from "../lib/qr-style";
+import { errorMessage } from "../services/api";
 import { useAuth } from "../services/auth";
-import { loadLinks, saveLinks, shortUrl } from "../services/dynamic-store";
+import {
+  deleteQr,
+  listLinks,
+  setQrMeta,
+  shortUrl,
+  updateQr,
+} from "../services/dynamic-store";
 import {
   createFolder,
   deleteFolder,
-  loadFolders,
+  listFolders,
   renameFolder,
   type QRFolder,
 } from "../services/folders";
@@ -104,21 +113,31 @@ type View = "list" | "grid";
 
 export function MyQRsPage() {
   const { user } = useAuth();
-  const [links, setLinks] = useState<DynamicLink[]>(() => loadLinks());
-  const [folders, setFolders] = useState<QRFolder[]>(() => loadFolders());
+  const [links, setLinks] = useState<DynamicLink[]>([]);
+  const [folders, setFolders] = useState<QRFolder[]>([]);
+  const [actionError, setActionError] = useState("");
+  const [analyticsLinkId, setAnalyticsLinkId] = useState<string | null>(null);
   const [scope, setScope] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [onlyVisits, setOnlyVisits] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [view, setView] = useState<View>("list");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [renamingQR, setRenamingQR] = useState<string | null>(null);
-  const [qrDraft, setQrDraft] = useState("");
   const [menu, setMenu] = useState<Menu | null>(null);
   const [editingLinkId, setEditingLinkId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const refresh = async () => {
+    const [nextLinks, nextFolders] = await Promise.all([listLinks(), listFolders()]);
+    setLinks(nextLinks);
+    setFolders(nextFolders);
+  };
+
+  useEffect(() => {
+    if (user) void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const allRows = useMemo<Row[]>(() => {
     const q = search.trim().toLowerCase();
@@ -142,7 +161,7 @@ export function MyQRsPage() {
       .map((l) => ({
         id: l.id,
         kind: "link" as const,
-        title: l.title,
+        title: l.slug,
         createdAt: l.createdAt,
         editedAt: l.updatedAt,
         scans: l.scans,
@@ -165,54 +184,61 @@ export function MyQRsPage() {
   const pendingDeleteLink = links.find((l) => l.id === pendingDeleteId);
   const activeFolder = folders.find((f) => f.id === scope);
 
-  const persist = (next: DynamicLink[]) => {
-    setLinks(next);
-    saveLinks(next);
+  const runAction = async (action: () => Promise<unknown>) => {
+    setActionError("");
+    try {
+      await action();
+      await refresh();
+    } catch (error) {
+      setActionError(errorMessage(error));
+    }
   };
 
-  const confirmDeleteLink = () => {
-    if (pendingDeleteId) persist(links.filter((l) => l.id !== pendingDeleteId));
+  const confirmDeleteLink = async () => {
+    if (!pendingDeleteId) return;
+    await runAction(() => deleteQr(pendingDeleteId));
     setPendingDeleteId(null);
   };
 
-  const moveLink = (id: string, folderId: string | null) => {
-    persist(links.map((l) => (l.id === id ? { ...l, folderId } : l)));
+  const moveLink = (id: string, folderId: string | null) =>
+    runAction(() => updateQr(id, { folder_id: folderId }));
+
+  const saveCustomization = async (
+    id: string,
+    custom: QRCustomization,
+    destination: string,
+  ) => {
+    try {
+      await updateQr(id, { destination });
+      setQrMeta(id, { custom });
+      setEditingLinkId(null);
+      await refresh();
+      setActionError("");
+    } catch (error) {
+      setActionError(errorMessage(error));
+    }
   };
 
-  const saveCustomization = (id: string, custom: QRCustomization, destination: string) => {
-    persist(
-      links.map((l) =>
-        l.id === id ? { ...l, custom, destination, updatedAt: new Date().toISOString() } : l,
-      ),
-    );
-    setEditingLinkId(null);
-  };
-
-  const commitQRename = (id: string) => {
-    const name = qrDraft.trim();
-    if (name) persist(links.map((l) => (l.id === id ? { ...l, title: name } : l)));
-    setRenamingQR(null);
-  };
-
-  const addFolder = () => {
+  const addFolder = async () => {
     const name = window.prompt("Folder name");
     if (!name?.trim()) return;
-    setFolders(createFolder(name, folders));
+    await runAction(() => createFolder(name));
   };
 
   const renameFolderName = (id: string) => {
     const folder = folders.find((f) => f.id === id);
     if (!folder) return;
     const name = window.prompt("Rename folder", folder.name)?.trim();
-    if (name) setFolders(renameFolder(id, name, folders));
+    if (name) void runAction(() => renameFolder(id, name));
   };
 
   const removeFolder = (id: string) => {
     const folder = folders.find((f) => f.id === id);
     if (!folder || !window.confirm(`Delete "${folder.name}"? Its links will stay in your QRs.`)) return;
-    setFolders(deleteFolder(id, folders));
-    persist(links.map((l) => (l.folderId === id ? { ...l, folderId: null } : l)));
-    if (scope === id) setScope(null);
+    void runAction(async () => {
+      await deleteFolder(id);
+      if (scope === id) setScope(null);
+    });
   };
 
   const openMenu = (event: MouseEvent, kind: Menu["kind"], id: string) => {
@@ -246,36 +272,32 @@ export function MyQRsPage() {
       },
     );
   } else if (menu?.kind === "link") {
-    const target = links.find((l) => l.id === menu.id);
-    if (target) {
-      menuItems.push(
-        {
-          label: "Rename link",
-          icon: <Pencil size={14} />,
-          onClick: () => {
-            setRenamingQR(menu.id);
-            setQrDraft(target.title);
-          },
-        },
-        {
-          label: "Move to folder",
-          icon: <Folder size={14} />,
-          children: folders.length
-            ? folders.map((f) => ({ label: f.name, onClick: () => moveLink(menu.id, f.id) }))
-            : [{ label: "No folders yet", onClick: () => {} }],
-        },
-        {
-          label: "Delete",
-          icon: <Trash2 size={14} />,
-          danger: true,
-          onClick: () => setPendingDeleteId(menu.id),
-        },
-      );
-    }
+    menuItems.push(
+      {
+        label: "Move to folder",
+        icon: <Folder size={14} />,
+        children: folders.length
+          ? folders.map((f) => ({ label: f.name, onClick: () => moveLink(menu.id, f.id) }))
+          : [{ label: "No folders yet", onClick: () => {} }],
+      },
+      {
+        label: "Move to root",
+        icon: <Folder size={14} />,
+        onClick: () => moveLink(menu.id, null),
+      },
+      {
+        label: "Scan analytics",
+        icon: <BarChart3 size={14} />,
+        onClick: () => setAnalyticsLinkId(menu.id),
+      },
+      {
+        label: "Delete",
+        icon: <Trash2 size={14} />,
+        danger: true,
+        onClick: () => setPendingDeleteId(menu.id),
+      },
+    );
   }
-
-  const toggleSelected = (id: string) =>
-    setSelected((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
 
   const openRow = (row: Row) => {
     if (row.kind === "folder") {
@@ -315,6 +337,12 @@ export function MyQRsPage() {
           Search, manage and edit all your dynamic QR codes in one place.
         </p>
       </MotionReveal>
+
+      {actionError && (
+        <div role="alert" className="mt-5 rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-[13px] font-medium text-red-600 dark:text-red-400">
+          {actionError}
+        </div>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <div className="relative">
@@ -438,26 +466,10 @@ export function MyQRsPage() {
             <table className="w-full min-w-[800px] border-collapse text-left">
               <thead className="bg-canvas-soft text-[12px] font-semibold text-muted">
                 <tr>
-                  <th className="w-11 px-4 py-3">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all on this page"
-                      checked={rows.length > 0 && rows.every((r) => selected.includes(r.id))}
-                      onChange={(e) =>
-                        setSelected((v) =>
-                          e.target.checked
-                            ? Array.from(new Set([...v, ...rows.map((r) => r.id)]))
-                            : v.filter((id) => !rows.some((r) => r.id === id)),
-                        )
-                      }
-                      className="h-4 w-4 accent-[rgb(var(--accent))]"
-                    />
-                  </th>
-                  <th className="px-3 py-3">Name</th>
+                  <th className="px-4 py-3">Name</th>
                   <th className="px-3 py-3">QR Type</th>
                   <th className="px-3 py-3">Created</th>
                   <th className="px-3 py-3">Edited</th>
-                  <th className="px-3 py-3">State</th>
                   <th className="px-3 py-3">Scans</th>
                   <th className="px-3 py-3" />
                 </tr>
@@ -469,16 +481,7 @@ export function MyQRsPage() {
                     onClick={() => openRow(row)}
                     className="cursor-pointer border-t border-hairline text-[13px] transition-colors hover:bg-canvas-soft/60"
                   >
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${row.title}`}
-                        checked={selected.includes(row.id)}
-                        onChange={() => toggleSelected(row.id)}
-                        className="h-4 w-4 accent-[rgb(var(--accent))]"
-                      />
-                    </td>
-                    <td className="px-3 py-3">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {row.kind === "folder" ? (
                           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-hairline bg-accent/10 text-accent">
@@ -495,24 +498,7 @@ export function MyQRsPage() {
                           </div>
                         )}
                         <div className="min-w-0">
-                          {row.kind === "link" && renamingQR === row.id ? (
-                            <Input
-                              aria-label="Rename link"
-                              autoFocus
-                              maxLength={60}
-                              value={qrDraft}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={(e) => setQrDraft(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") commitQRename(row.id);
-                                if (e.key === "Escape") setRenamingQR(null);
-                              }}
-                              onBlur={() => commitQRename(row.id)}
-                              className="h-8 w-44"
-                            />
-                          ) : (
-                            <p className="truncate font-bold text-ink">{row.title}</p>
-                          )}
+                          <p className="truncate font-bold text-ink">{row.title}</p>
                           {row.kind === "link" && row.link && (
                             <div className="mt-1 flex items-center gap-1.5">
                               <button
@@ -534,6 +520,17 @@ export function MyQRsPage() {
                               >
                                 {copiedId === row.id ? <Check size={13} /> : <Link2 size={13} />}
                               </button>
+                              <button
+                                aria-label={`Scan analytics for ${row.title}`}
+                                title="Scan analytics"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAnalyticsLinkId(row.id);
+                                }}
+                                className="grid h-5 w-5 place-items-center text-faint transition-colors hover:text-accent"
+                              >
+                                <BarChart3 size={13} />
+                              </button>
                             </div>
                           )}
                         </div>
@@ -550,17 +547,6 @@ export function MyQRsPage() {
                     </td>
                     <td className="px-3 py-3 text-muted">{fmtDate(row.createdAt)}</td>
                     <td className="px-3 py-3 text-muted">{fmtEdited(row.editedAt, row.createdAt)}</td>
-                    <td className="px-3 py-3">
-                      {row.kind === "folder" ? (
-                        <span className="text-muted">
-                          {row.count ?? 0} {(row.count ?? 0) === 1 ? "link" : "links"}
-                        </span>
-                      ) : (
-                        <Pill tone={row.link?.active ? "ok" : "neutral"}>
-                          {row.link?.active ? "Active" : "Deactivated"}
-                        </Pill>
-                      )}
-                    </td>
                     <td className="px-3 py-3 font-medium text-ink">{row.scans}</td>
                     <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-1">
@@ -614,9 +600,7 @@ export function MyQRsPage() {
                 {row.kind === "folder" ? (
                   <Pill><Folder size={12} /> Folder</Pill>
                 ) : (
-                  <Pill tone={row.link?.active ? "ok" : "neutral"}>
-                    {row.link?.active ? "Active" : "Deactivated"}
-                  </Pill>
+                  <Pill tone="accent"><Globe size={12} /> {row.link ? qrType(row.link) : "QR"}</Pill>
                 )}
                 <span className="text-[12px] text-faint">{row.scans} scans</span>
               </div>
@@ -658,6 +642,13 @@ export function MyQRsPage() {
 
       {menu && menuItems.length > 0 && (
         <ContextMenu x={menu.x} y={menu.y} items={menuItems} onClose={() => setMenu(null)} />
+      )}
+
+      {analyticsLinkId && links.some((l) => l.id === analyticsLinkId) && (
+        <AnalyticsDialog
+          link={links.find((l) => l.id === analyticsLinkId)!}
+          onClose={() => setAnalyticsLinkId(null)}
+        />
       )}
     </div>
   );
