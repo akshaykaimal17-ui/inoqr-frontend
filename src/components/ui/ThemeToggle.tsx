@@ -12,7 +12,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hairline bg-canvas text-muted transition-colors duration-fast hover:border-faint hover:text-ink"
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hairline bg-canvas text-muted transition-all duration-fast hover:border-faint hover:text-ink active:scale-95"
     >
       <motion.span
         key={dark ? "moon" : "sun"}

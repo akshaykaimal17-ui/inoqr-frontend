@@ -1,10 +1,13 @@
 import { AlertTriangle, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { shortUrl } from "../../services/dynamic-store";
 import type { DynamicLink } from "../../types";
 import { Button } from "../ui/Button";
 
-/** Guards destructive deletion of a dynamic link against mis-clicks. */
+const HOLD_MS = 1300;
+const RING = 2 * Math.PI * 9;
+
+/** Guards destructive deletion of a dynamic link with a press-and-hold. */
 export function ConfirmDeleteDialog({
   link,
   onCancel,
@@ -14,15 +17,55 @@ export function ConfirmDeleteDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const [understood, setUnderstood] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const holding = useRef(false);
+  const started = useRef(0);
+  const raf = useRef<number | null>(null);
+  const done = useRef(false);
+
+  const stop = useCallback(() => {
+    holding.current = false;
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
+    if (!done.current) setProgress(0);
+  }, []);
+
+  const finish = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    holding.current = false;
+    setProgress(100);
+    onConfirm();
+  }, [onConfirm]);
+
+  const tick = useCallback(function tick() {
+    if (!holding.current) return;
+    const p = Math.min(100, ((performance.now() - started.current) / HOLD_MS) * 100);
+    setProgress(p);
+    if (p >= 100) {
+      finish();
+      return;
+    }
+    raf.current = requestAnimationFrame(tick);
+  }, [finish]);
+
+  const start = useCallback(() => {
+    if (done.current || holding.current) return;
+    holding.current = true;
+    started.current = performance.now();
+    raf.current = requestAnimationFrame(tick);
+  }, [tick]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCancel();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stop();
+    };
+  }, [onCancel, stop]);
 
   return (
     <div
@@ -53,32 +96,57 @@ export function ConfirmDeleteDialog({
           Delete this QR?
         </h2>
         <p className="mt-2 text-[14px] leading-relaxed text-muted">
-          <span className="font-semibold text-ink">{link.slug}</span> ({shortUrl(link.slug)}) will be removed permanently.
+          <span className="font-semibold text-ink">{link.name}</span> ({shortUrl(link.slug)}) will be removed permanently.
           Printed codes pointing at it will stop working.
         </p>
 
-        <label className="mt-5 flex cursor-pointer items-start gap-2.5 rounded-md border border-hairline bg-canvas-soft p-3">
-          <input
-            type="checkbox"
-            checked={understood}
-            onChange={(e) => setUnderstood(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-red-600"
+        <button
+          type="button"
+          aria-label="Hold to delete QR"
+          onPointerDown={start}
+          onPointerUp={stop}
+          onPointerLeave={stop}
+          onPointerCancel={stop}
+          onKeyDown={(e) => {
+            if (e.key === " " || e.key === "Enter") {
+              e.preventDefault();
+              start();
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === " " || e.key === "Enter") stop();
+          }}
+          onBlur={stop}
+          className="relative mt-5 flex h-12 w-full items-center gap-3 overflow-hidden rounded-md border border-red-500/40 bg-canvas-soft px-4 text-left transition-transform duration-fast active:scale-[0.99]"
+        >
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-0 bg-red-500/20"
+            style={{ width: `${progress}%` }}
           />
-          <span className="text-[13px] leading-snug text-ink-soft">
-            I understand this can't be undone.
+          <svg aria-hidden width="22" height="22" viewBox="0 0 22 22" className="relative -rotate-90 shrink-0">
+            <circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" strokeWidth="2" className="text-red-500/25" />
+            <circle
+              cx="11"
+              cy="11"
+              r="9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray={RING}
+              strokeDashoffset={RING * (1 - progress / 100)}
+              className="text-red-600 dark:text-red-400"
+            />
+          </svg>
+          <span className="relative text-[13px] font-semibold text-red-600 dark:text-red-400">
+            Hold to delete QR
           </span>
-        </label>
+        </button>
+        <p className="mt-2 text-[12px] text-muted">Press and hold for a second to confirm.</p>
 
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+        <div className="mt-5 flex justify-end">
           <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-          <Button
-            variant="primary"
-            disabled={!understood}
-            onClick={onConfirm}
-            className="bg-red-600 text-white hover:bg-red-700"
-          >
-            Delete QR
-          </Button>
         </div>
       </div>
     </div>

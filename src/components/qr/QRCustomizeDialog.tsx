@@ -4,6 +4,7 @@ import { resolveEyeArt, type QREyeArt } from "../../lib/qr-art";
 import { glyphOnWhiteTile } from "../../lib/qr-color";
 import { builtinLogoDataUrl } from "../../lib/qr-logos";
 import { motifInner } from "../../lib/qr-motifs";
+import { isValidHttpUrl } from "../../lib/qr-encode";
 import { isLogoActive } from "../../lib/qr-style";
 import { shortUrl } from "../../services/dynamic-store";
 import type { DynamicLink, QRCustomization } from "../../types";
@@ -56,7 +57,7 @@ export function QRCustomizeDialog({
 
   const save = () => {
     const next = destination.trim();
-    if (!/^https?:\/\/.+\..+/.test(next)) {
+    if (!isValidHttpUrl(next)) {
       setError("Destination must start with http:// or https://");
       return;
     }
@@ -76,7 +77,7 @@ export function QRCustomizeDialog({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="mono-label text-[11px] font-medium text-faint">Customize QR</p>
-            <h2 className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">{link.slug}</h2>
+            <h2 className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">{link.name}</h2>
             <p className="mt-1 break-all text-[13px] font-medium text-accent">{link.resolverUrl || shortUrl(link.slug)}</p>
           </div>
           <button

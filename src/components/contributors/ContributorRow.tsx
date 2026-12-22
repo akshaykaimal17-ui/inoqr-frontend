@@ -9,7 +9,7 @@ function SocialLink({ label, href }: { label: string; href: string }) {
     <a
       href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="group/link inline-flex items-center gap-1 text-muted transition-colors hover:text-accent"
     >
       {label}

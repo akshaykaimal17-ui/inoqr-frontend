@@ -36,6 +36,26 @@ The application provides an intuitive interface for generating static and dynami
 - **QR Management** — Access and organize generated QR codes.
 - **Scan Analytics Interface** — View scan-related information for dynamic QR codes.
 
+## Backend contract
+
+The frontend targets the FastAPI backend documented in `inoqr-backend/docs/`
+(the current contract is summarised in `docs/FRONTEND_UPDATE_PROMPT.md`).
+
+- Dynamic QRs have a required, user-supplied `name` (1–100 chars) plus a
+  server-generated `slug`; names are unique per user per folder/root.
+- Listing supports server-side `page`, `page_size`, `search`, `folder_id` and
+  mutually-exclusive `root_only`. Moves use `PATCH /qrs/move/{id}/`, and
+  bulk delete/move use `/qrs/bulk-delete/` and `/qrs/bulk-move/`.
+- Folder responses include `qr_count` and `total_scans`; deleting a folder
+  cascades to its QRs and scan history.
+- Auth uses the `inoqr_session_id` cookie in DEBUG (`SameSite=lax`,
+  `Secure=false`) and a 200 response for logout/account deletion.
+- All mutations enforce an Origin/Referer check against the backend's
+  `FRONTEND_URL`; it must match this app's Vite origin exactly (see
+  `.env.example`), otherwise requests fail with `403 FORBIDDEN`.
+
+See `docs/BACKEND_INTEGRATION.md` for the endpoint and field map.
+
 
 ## Tech Stack
 

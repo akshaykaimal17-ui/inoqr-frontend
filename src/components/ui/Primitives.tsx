@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
           role="tab"
           aria-selected={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`h-9 whitespace-nowrap rounded-sm px-2 text-[12px] font-semibold transition-all duration-fast sm:text-[13px] ${
+          className={`h-9 whitespace-nowrap rounded-sm px-2 text-[12px] font-semibold transition-all duration-fast active:scale-95 sm:text-[13px] ${
             value === o.id ? "bg-canvas text-ink shadow-card" : "text-muted hover:text-ink"
           }`}
         >

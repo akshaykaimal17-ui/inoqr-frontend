@@ -1,17 +1,21 @@
 /**
  * Thin fetch wrapper for the InoQR backend.
  *
- * The backend authenticates with an HttpOnly session cookie
- * (`__Host-inoqr_session_id`) issued by the OAuth callback, so every request
- * must be sent with `credentials: "include"`. Errors use the standard shape
- * documented in the backend `docs/README.md`:
+ * The backend authenticates with an HttpOnly session cookie issued by the
+ * OAuth callback, so every request must be sent with `credentials: "include"`.
+ * Mutating requests also require the browser Origin/Referer to match the
+ * backend's `FRONTEND_URL`, otherwise the API answers 403 FORBIDDEN.
+ * Errors use the standard shape documented in `inoqr-backend/docs/README.md`:
  *
  *   { "error": { "code": "STRING_CODE", "message": "...", "details": {...} } }
  */
 
-const RAW_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+const RAW_BASE = import.meta.env.VITE_API_BASE_URL;
+if (!RAW_BASE) {
+  throw new Error("VITE_API_BASE_URL is required. Set it in .env (see .env.example).");
+}
 
-/** API origin, without a trailing slash (e.g. `http://localhost:8000`). */
+/** API origin from `.env`, without a trailing slash. */
 export const API_BASE_URL = RAW_BASE.replace(/\/+$/, "");
 
 /** Absolute URL for a backend path (paths must start with `/`). */
@@ -43,6 +47,26 @@ export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.code === "UNAUTHORIZED");
 }
 
+/** True when the backend rejected the request's Origin/Referer (CSRF). */
+export function isForbidden(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.code === "FORBIDDEN");
+}
+
+/** True when the requested resource no longer exists. */
+export function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.code === "NOT_FOUND");
+}
+
+/** True for a duplicate QR/folder name in the same scope. */
+export function isConflict(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 409 || error.code === "CONFLICT");
+}
+
+/** True for field-level validation failures. */
+export function isValidationError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 422 || error.code === "VALIDATION_ERROR");
+}
+
 interface BackendError {
   error?: {
     code?: string;
@@ -61,19 +85,33 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.set("Content-Type", "application/json");
   }
 
+  // Bound every request so a stalled backend never leaves the UI loading forever.
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 15000);
+  if (options.signal) {
+    if (options.signal.aborted) controller.abort();
+    else options.signal.addEventListener("abort", () => controller.abort(), { once: true });
+  }
+
   let response: Response;
   try {
     response = await fetch(apiUrl(path), {
       ...options,
       headers,
       credentials: "include",
+      signal: controller.signal,
     });
   } catch {
+    if (controller.signal.aborted && !options.signal?.aborted) {
+      throw new ApiError(0, "TIMEOUT", "The request timed out. Please try again.");
+    }
     throw new ApiError(
       0,
       "NETWORK_ERROR",
       "Could not reach the InoQR server. Check your connection and try again.",
     );
+  } finally {
+    window.clearTimeout(timer);
   }
 
   if (response.status === 204) return undefined as T;
@@ -104,6 +142,8 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
 /** Human-readable message for any error surfaced to the UI. */
 export function errorMessage(error: unknown): string {
+  // The backend always returns a human-readable `error.message` in its
+  // standard error envelope — surface it verbatim instead of replacing it.
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
   return "Something went wrong. Please try again.";

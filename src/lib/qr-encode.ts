@@ -27,6 +27,18 @@ export const DEFAULT_STATIC_FORM: StaticFormState = {
   smsBody: "Hello from INOQR",
 };
 
+/** Strict http(s) URL check matching the backend's `HttpUrl` validation. */
+export function isValidHttpUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!/^https?:\/\//i.test(value) || /\s/.test(value) || [...value].some((c) => c.charCodeAt(0) < 32)) return false;
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
 function escapeWifi(v: string): string {
   return v.replace(/([\\;,":])/g, "\\$1");
 }
@@ -71,7 +83,7 @@ export function validateStaticForm(form: StaticFormState): Record<string, string
   const errors: Record<string, string> = {};
   if (form.kind === "url") {
     if (!form.url.trim()) errors.url = "Enter a URL.";
-    else if (!/^https?:\/\/.+\..+/.test(form.url.trim()))
+    else if (!isValidHttpUrl(form.url))
       errors.url = "Use a full URL starting with http:// or https://";
   }
   if (form.kind === "text" && !form.text.trim()) errors.text = "Enter some text.";

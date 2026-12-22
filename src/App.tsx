@@ -7,7 +7,9 @@ import { Navbar } from "./components/layout/Navbar";
 import { CustomCursor } from "./components/motion/CustomCursor";
 import { ContributorsPage } from "./pages/ContributorsPage";
 import { DynamicGeneratorPage } from "./pages/DynamicGeneratorPage";
+import { ErrorPage } from "./pages/ErrorPage";
 import { LandingPage } from "./pages/LandingPage";
+import { CookiePolicyPage, PrivacyPolicyPage, TermsPage } from "./pages/LegalPages";
 import { MyQRsPage } from "./pages/MyQRsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShortLinkRedirect } from "./pages/ShortLinkRedirect";
@@ -38,25 +40,35 @@ function ScrollProgress() {
 
 function AnimatedRoutes() {
   const location = useLocation();
+  // Backend OAuth/resolver failures redirect to `{FRONTEND_URL}/?error=...`.
+  const queryError = new URLSearchParams(location.search).get("error");
+
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        key={location.pathname}
+        key={location.pathname + location.search}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       >
-        <Routes location={location}>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/signin" element={<SignInPage />} />
-          <Route path="/create/static" element={<StaticGeneratorPage />} />
-          <Route path="/create/dynamic" element={<DynamicGeneratorPage />} />
-          <Route path="/contributors" element={<ContributorsPage />} />
-          <Route path="/my-qrs" element={<MyQRsPage />} />
-          <Route path="/r/:slug" element={<ShortLinkRedirect />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        {queryError ? (
+          <ErrorPage code={queryError} />
+        ) : (
+          <Routes location={location}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/signin" element={<SignInPage />} />
+            <Route path="/create/static" element={<StaticGeneratorPage />} />
+            <Route path="/create/dynamic" element={<DynamicGeneratorPage />} />
+            <Route path="/contributors" element={<ContributorsPage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/cookies" element={<CookiePolicyPage />} />
+            <Route path="/my-qrs" element={<MyQRsPage />} />
+            <Route path="/r/:slug" element={<ShortLinkRedirect />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        )}
       </motion.div>
     </AnimatePresence>
   );

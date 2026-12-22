@@ -62,7 +62,7 @@ export function SignInPage() {
               <p className="text-[13px] text-muted">{user.email}</p>
               <div className="mt-4 flex gap-2">
                 <Button variant="accent" size="sm" onClick={() => nav("/create/dynamic")}>Go to dynamic studio</Button>
-                <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>
+                <Button variant="ghost" size="sm" onClick={() => { void signOut().catch(() => {}); }}>Sign out</Button>
               </div>
             </div>
           ) : (

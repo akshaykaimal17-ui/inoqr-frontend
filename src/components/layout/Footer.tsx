@@ -27,7 +27,9 @@ export function Footer() {
             <Link className="transition-colors hover:text-ink" to="/create/dynamic">Dynamic QR</Link>
             <Link className="transition-colors hover:text-ink" to="/contributors">Contributors</Link>
             <Link className="transition-colors hover:text-ink" to="/signin">Sign in</Link>
-            <span className="text-faint">Privacy · Terms · Cookies</span>
+            <Link className="transition-colors hover:text-ink" to="/privacy">Privacy</Link>
+            <Link className="transition-colors hover:text-ink" to="/terms">Terms</Link>
+            <Link className="transition-colors hover:text-ink" to="/cookies">Cookies</Link>
           </nav>
           <p className="mt-4 text-[12px] text-faint">© 2026 INOQR. Powered by InovusLabs IEDC.</p>
         </div>

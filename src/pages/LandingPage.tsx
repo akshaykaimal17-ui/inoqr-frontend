@@ -12,7 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { HeroDotGrid } from "../components/motion/HeroDotGrid";
 import { MotionReveal } from "../components/motion/MotionReveal";
@@ -216,18 +216,8 @@ function FloatTile({
 
 /* ---------- page ---------- */
 
-const OAUTH_ERRORS: Record<string, string> = {
-  authentication_failed: "Sign-in was cancelled or failed. Please try again.",
-  server_error: "The sign-in service had a problem. Please try again shortly.",
-  qr_not_found: "That short link doesn't exist or was deleted.",
-};
-
 export function LandingPage() {
   const [tab, setTab] = useState<"static" | "dynamic">("static");
-  const [dismissedError, setDismissedError] = useState(false);
-  const location = useLocation();
-  const errorKey = new URLSearchParams(location.search).get("error") ?? "";
-  const notice = OAUTH_ERRORS[errorKey];
 
   // Buttery scroll-linked hero: content lifts, softens, and settles as you scroll.
   const { scrollY } = useScroll();
@@ -268,19 +258,6 @@ export function LandingPage() {
 
   return (
     <div>
-      {notice && !dismissedError && (
-        <div role="alert" className="shell mt-4 flex items-center justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[13px] font-medium text-amber-700 dark:text-amber-300">
-          <span>{notice}</span>
-          <button
-            onClick={() => setDismissedError(true)}
-            aria-label="Dismiss notice"
-            className="shrink-0 rounded px-2 py-0.5 font-bold hover:bg-amber-500/10"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {/* HERO */}
       <section className="relative overflow-hidden">
         <HeroDotGrid />

@@ -63,7 +63,7 @@ export function AnalyticsDialog({
           <div>
             <p className="mono-label text-[11px] font-medium text-faint">Scan analytics</p>
             <h2 id="analytics-title" className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">
-              {link.slug}
+              {link.name}
             </h2>
             <p className="mt-1 break-all text-[12px] text-muted">{shortUrl(link.slug)}</p>
           </div>

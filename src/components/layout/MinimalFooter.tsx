@@ -17,7 +17,9 @@ export function MinimalFooter() {
           <Link className="transition-colors hover:text-ink" to="/create/static">Static QR</Link>
           <Link className="transition-colors hover:text-ink" to="/create/dynamic">Dynamic QR</Link>
           <Link className="transition-colors hover:text-ink" to="/contributors">Contributors</Link>
-          <span>Privacy · Terms · Cookie Policy</span>
+          <Link className="transition-colors hover:text-ink" to="/privacy">Privacy</Link>
+          <Link className="transition-colors hover:text-ink" to="/terms">Terms</Link>
+          <Link className="transition-colors hover:text-ink" to="/cookies">Cookie Policy</Link>
         </nav>
       </div>
     </footer>

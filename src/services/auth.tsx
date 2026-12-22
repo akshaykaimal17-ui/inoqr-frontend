@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiFetch, apiUrl, isUnauthorized } from "./api";
+import { apiFetch, apiUrl, isForbidden, isUnauthorized } from "./api";
 
 /** Maps the backend `UserResponse` (`docs/AUTH.md`) to the UI's user shape. */
 interface BackendUser {
@@ -92,23 +92,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      // `manual` avoids following the backend's 303 back to the frontend.
-      await apiFetch("/api/v1/auth/logout/", { method: "POST", redirect: "manual" });
-    } catch {
-      /* already signed out or network hiccup — clear local state regardless */
+      // Backend now answers 200 { message } — no manual redirect handling.
+      await apiFetch("/api/v1/auth/logout/", { method: "POST" });
+    } catch (error) {
+      // A CSRF/origin failure is reported to the caller; all other failures
+      // simply mean the local session should be dropped.
+      const forbidden = isForbidden(error);
+      setUser(null);
+      if (forbidden) throw error;
+      return;
     }
     setUser(null);
   }, []);
 
   const deleteAccount = useCallback(async () => {
     try {
-      await apiFetch("/api/v1/auth/account/", { method: "DELETE", redirect: "manual" });
-    } catch {
-      // The backend answers with a 303 redirect; an opaque redirect response
-      // is expected here. Local state is cleared either way.
-    } finally {
+      await apiFetch("/api/v1/auth/account/", { method: "DELETE" });
+    } catch (error) {
+      const forbidden = isForbidden(error);
       setUser(null);
+      if (forbidden) throw error;
+      return;
     }
+    setUser(null);
   }, []);
 
   const value = useMemo(

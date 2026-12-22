@@ -13,6 +13,7 @@ import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { glyphOnWhiteTile } from "../lib/qr-color";
 import { builtinLogoDataUrl } from "../lib/qr-logos";
 import { motifInner } from "../lib/qr-motifs";
+import { isValidHttpUrl } from "../lib/qr-encode";
 import { resolveEyeArt, type QREyeArt } from "../lib/qr-art";
 import { customizationKey, isLogoActive } from "../lib/qr-style";
 import { errorMessage } from "../services/api";
@@ -25,6 +26,7 @@ import { DEFAULT_QR_CUSTOMIZATION } from "../types";
 export function DynamicGeneratorPage() {
   const { user } = useAuth();
   const [links, setLinks] = useState<DynamicLink[]>([]);
+  const [name, setName] = useState("");
   const [destination, setDestination] = useState("");
   const [folders, setFolders] = useState<QRFolder[]>([]);
   const [folderId, setFolderId] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function DynamicGeneratorPage() {
 
   const refresh = async () => {
     const [nextLinks, nextFolders] = await Promise.all([listLinks(), listFolders()]);
-    setLinks(nextLinks);
+    setLinks(nextLinks.items);
     setFolders(nextFolders);
   };
 
@@ -80,12 +82,17 @@ export function DynamicGeneratorPage() {
   const thinking = debouncing || previewSig !== settled || showcaseThinking;
 
   const createLink = async () => {
-    if (!/^https?:\/\/.+\..+/.test(destination.trim())) return setFormError("Destination must start with http:// or https://");
+    const cleanName = name.trim();
+    if (!cleanName || cleanName.length > 100)
+      return setFormError("Name is required and must be 1–100 characters.");
+    if (!isValidHttpUrl(destination))
+      return setFormError("Destination must start with http:// or https://");
     setFormError("");
     try {
-      const created = await createQr(destination.trim(), folderId);
+      const created = await createQr({ name: cleanName, destination: destination.trim(), folderId });
       // Only the design snapshot is client-side; all QR data comes from the API.
       setQrMeta(created.id, { custom });
+      setName("");
       setDestination("");
       await refresh();
     } catch (error) {
@@ -169,6 +176,17 @@ export function DynamicGeneratorPage() {
       <h2 className="text-[15px] font-bold tracking-tight">New dynamic link</h2>
       <p className="field-hint">The backend generates the short link (slug) when the QR is created.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="field-label" htmlFor="d-name">Name</label>
+          <Input
+            id="d-name"
+            value={name}
+            maxLength={100}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Spring menu"
+          />
+          <p className="field-hint">Required, 1–100 characters. Must be unique in this folder or at the root.</p>
+        </div>
         <div className="sm:col-span-2">
           <label className="field-label" htmlFor="d-dest">Destination URL</label>
           <Input id="d-dest" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://example.com/…" />

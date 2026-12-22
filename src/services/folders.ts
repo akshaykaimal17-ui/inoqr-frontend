@@ -2,7 +2,8 @@ import { apiFetch } from "./api";
 
 /**
  * Folder layer backed by the backend (`docs/FOLDERS.md`).
- * Deleting a folder unassigns its QR codes (the backend keeps the codes).
+ * Deleting a folder now cascades: its QR codes and their scan history are
+ * deleted too. Root QRs are unaffected.
  */
 
 export interface QRFolder {
@@ -10,6 +11,8 @@ export interface QRFolder {
   name: string;
   createdAt: string;
   updatedAt: string;
+  qrCount: number;
+  totalScans: number;
 }
 
 interface FolderApi {
@@ -18,6 +21,8 @@ interface FolderApi {
   name: string;
   created_at: string;
   updated_at: string;
+  qr_count: number | null;
+  total_scans: number | null;
 }
 
 interface Paged<T> {
@@ -33,6 +38,8 @@ function hydrate(folder: FolderApi): QRFolder {
     name: folder.name,
     createdAt: folder.created_at,
     updatedAt: folder.updated_at,
+    qrCount: folder.qr_count ?? 0,
+    totalScans: folder.total_scans ?? 0,
   };
 }
 
@@ -44,7 +51,7 @@ export async function listFolders(): Promise<QRFolder[]> {
 }
 
 export async function createFolder(name: string): Promise<QRFolder> {
-  const clean = name.trim().slice(0, 40);
+  const clean = name.trim().slice(0, 100);
   if (!clean) throw new Error("Folder name cannot be empty");
   return hydrate(
     await apiFetch<FolderApi>("/api/v1/folders/", {
@@ -55,7 +62,7 @@ export async function createFolder(name: string): Promise<QRFolder> {
 }
 
 export async function renameFolder(id: string, name: string): Promise<QRFolder> {
-  const clean = name.trim().slice(0, 40);
+  const clean = name.trim().slice(0, 100);
   if (!clean) throw new Error("Folder name cannot be empty");
   return hydrate(
     await apiFetch<FolderApi>(`/api/v1/folders/${id}/`, {

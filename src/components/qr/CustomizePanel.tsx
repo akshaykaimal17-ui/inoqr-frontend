@@ -195,7 +195,7 @@ export function CustomizePanel({ value, onChange, onReset, ecBumped }: Customize
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-fast ${
+            className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-fast active:scale-95 ${
               tab === t.id ? "bg-canvas text-ink shadow-card" : "text-muted hover:text-ink"
             }`}
           >

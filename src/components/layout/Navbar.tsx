@@ -52,7 +52,7 @@ export function Navbar() {
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    signOut();
+                    void signOut().catch(() => {});
                     nav("/");
                   }}
                 >

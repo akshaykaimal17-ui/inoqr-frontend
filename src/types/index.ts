@@ -21,7 +21,9 @@ export interface StaticFormState {
 /** Mirrors the backend `QrCodeResponse` (`docs/QR_CODES.md`). */
 export interface DynamicLink {
   id: string;
-  /** Server-generated 8-character short code; the canonical display name. */
+  /** User-supplied display name (1–100 chars, unique per user per folder/root). */
+  name: string;
+  /** Server-generated 8-character short code; shown as secondary metadata. */
   slug: string;
   destination: string;
   /** Backend-issued short link (`{API_BASE_URL}/r/{slug}/`) encoded in the QR. */
@@ -33,6 +35,25 @@ export interface DynamicLink {
   folderId?: string | null;
   /** Client-only rendering snapshot — the backend does not store designs. */
   custom?: QRCustomization;
+}
+
+/** Query accepted by `GET /api/v1/qrs/` (backend `docs/QR_CODES.md`). */
+export interface QrListQuery {
+  page?: number;
+  pageSize?: number;
+  /** Mutually exclusive with `rootOnly` (backend returns 422). */
+  folderId?: string | null;
+  rootOnly?: boolean;
+  /** Case-insensitive name / slug / destination search, max 100 chars. */
+  search?: string;
+}
+
+/** Paginated envelope returned by list endpoints. */
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface QRExportOptions {
