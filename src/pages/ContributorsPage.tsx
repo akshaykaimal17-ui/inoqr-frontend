@@ -4,7 +4,7 @@ import { contributorGroups } from "../data/contributors";
 
 export function ContributorsPage() {
   return (
-    <div className="shell max-w-narrow py-10 md:py-14">
+    <div className="shell max-w-narrow pb-10 pt-14 md:py-14">
       <MotionReveal>
         <p className="mono-label text-[11px] font-medium text-faint">Contributors</p>
         <h1 className="mt-3 max-w-[560px] font-display text-[36px] font-normal leading-[1.0] tracking-tight text-ink md:text-[46px]">
