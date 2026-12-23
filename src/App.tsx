@@ -89,7 +89,7 @@ function SiteFooter() {
 const SITE_ORIGIN = "https://qr.inovuslabs.org";
 
 const ROUTE_META: Record<string, { title: string; canonical: string }> = {
-  "/": { title: "INOQR — Static & Dynamic QR Studio", canonical: `${SITE_ORIGIN}/` },
+  "/": { title: "INOQR — Free Static & Dynamic QR Generator", canonical: `${SITE_ORIGIN}/` },
   "/create/static": { title: "Create a Static QR — INOQR", canonical: `${SITE_ORIGIN}/create/static` },
   "/create/dynamic": { title: "Create a Dynamic QR — INOQR", canonical: `${SITE_ORIGIN}/create/dynamic` },
   "/contributors": { title: "Contributors — INOQR", canonical: `${SITE_ORIGIN}/contributors` },

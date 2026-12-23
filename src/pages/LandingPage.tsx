@@ -18,7 +18,7 @@ import { HeroDotGrid } from "../components/motion/HeroDotGrid";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { Button } from "../components/ui/Button";
 import { Marquee } from "../components/ui/Marquee";
-import { shortUrl } from "../services/dynamic-store";
+import { frontendHomeUrl } from "../services/api";
 
 /* ---------- small pieces ---------- */
 
@@ -35,7 +35,7 @@ function ArtShell({ children, light = false }: { children: React.ReactNode; ligh
   return (
     <div
       className={`grid h-[150px] place-items-center overflow-hidden rounded-2xl p-4 ${
-        light ? "bg-[#F3F3F5]" : "bg-canvas-soft"
+        light ? "bg-[#1E1E22] dark:bg-[#F3F3F5]" : "bg-canvas-soft"
       }`}
     >
       {children}
@@ -54,9 +54,9 @@ function FormatArt({ art }: { art: string }) {
               <span className="h-1.5 w-1.5 rounded-full bg-faint/60" />
               <span className="h-1.5 w-1.5 rounded-full bg-faint/60" />
             </div>
-            <div className="mt-2 flex items-center gap-1.5 rounded-full bg-canvas-soft px-2.5 py-1.5 text-[11px] font-semibold text-ink">
+            <div className="mt-2 flex min-w-0 items-center gap-1.5 rounded-full bg-canvas-soft px-2.5 py-1.5 text-[11px] font-semibold text-ink">
               <Link2 size={11} className="shrink-0 text-accent" />
-              <span className="truncate">example.com/menu</span>
+              <span className="truncate">{frontendHomeUrl().replace(/^https?:\/\//, "")}menu</span>
             </div>
           </div>
         </ArtShell>
@@ -144,12 +144,14 @@ function DynamicArt({ art, light = false }: { art: string; light?: boolean }) {
     return (
       <ArtShell light={light}>
         <div
-          className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-[12px] font-semibold shadow-card ${
-            light ? "border-black/10 bg-white text-[#141414]" : "border-hairline bg-canvas text-ink"
+          className={`flex max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold shadow-card ${
+            light
+              ? "border-white/10 bg-[#141414] text-white dark:border-black/10 dark:bg-white dark:text-[#141414]"
+              : "border-hairline bg-canvas text-ink"
           }`}
         >
           <Link2 size={13} className="shrink-0 text-accent" />
-          {shortUrl("menu-spring")}
+          <span className="truncate">{frontendHomeUrl().replace(/^https?:\/\//, "")}r/menu-spring</span>
         </div>
       </ArtShell>
     );
@@ -159,13 +161,15 @@ function DynamicArt({ art, light = false }: { art: string; light?: boolean }) {
       <ArtShell light={light}>
         <div
           className={`w-full max-w-[180px] rounded-xl border p-3 shadow-card ${
-            light ? "border-black/10 bg-white text-[#141414]" : "border-hairline bg-canvas"
+            light
+              ? "border-white/10 bg-[#141414] text-white dark:border-black/10 dark:bg-white dark:text-[#141414]"
+              : "border-hairline bg-canvas"
           }`}
         >
           <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
             <span className={`truncate line-through ${light ? "text-[#8A8A94]" : "text-faint"}`}>/winter-menu</span>
             <ArrowRight size={12} className="shrink-0 text-accent" />
-            <span className={`truncate ${light ? "text-[#141414]" : "text-ink"}`}>/summer-menu</span>
+            <span className={`truncate ${light ? "text-white dark:text-[#141414]" : "text-ink"}`}>/summer-menu</span>
           </div>
           <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent">
             <PencilLine size={10} /> Saved — code unchanged
@@ -177,7 +181,7 @@ function DynamicArt({ art, light = false }: { art: string; light?: boolean }) {
   return (
     <ArtShell light={light}>
       <div className="flex w-full max-w-[170px] items-end justify-between gap-3">
-        <p className={`text-[26px] font-extrabold tracking-tight ${light ? "text-[#141414]" : "text-ink"}`}>1.2k</p>
+        <p className={`text-[26px] font-extrabold tracking-tight ${light ? "text-white dark:text-[#141414]" : "text-ink"}`}>1.2k</p>
         <div className="flex h-14 flex-1 items-end gap-1">
           {[30, 55, 42, 75, 58, 95, 70].map((h, i) => (
             <div key={i} className="flex-1 rounded-sm bg-accent/80" style={{ height: `${h}%` }} />
@@ -189,7 +193,7 @@ function DynamicArt({ art, light = false }: { art: string; light?: boolean }) {
 }
 
 const FORMATS = [
-  { id: "url", label: "URL", desc: "Link anywhere on the web.", icon: Link2, value: "https://example.com/menu", art: "browser" },
+  { id: "url", label: "URL", desc: "Link anywhere on the web.", icon: Link2, value: `${frontendHomeUrl()}menu`, art: "browser" },
   { id: "text", label: "Text", desc: "Plain words, instantly scannable.", icon: Type, value: "Hello from INOQR", art: "lines" },
   { id: "wifi", label: "Wi-Fi", desc: "Join a network without typing.", icon: Wifi, value: "WIFI:T:WPA;S:INOQR-Guest;P:;;", art: "wifi" },
   { id: "vcard", label: "Contact sharing", desc: "Share a contact in one scan.", icon: Contact, value: "BEGIN:VCARD\nVERSION:3.0\nFN:Ada Lovelace\nEND:VCARD", art: "contact" },
@@ -267,11 +271,11 @@ export function LandingPage() {
                 <Link
                   key={`${pass}-${c.title}`}
                   to="/create/dynamic"
-                  className="w-[280px] shrink-0 rounded-xl border border-black/10 bg-white p-4 text-[#141414] shadow-card transition-all duration-base hover:-translate-y-1"
+                  className="card w-[280px] shrink-0 p-4 transition-transform duration-base hover:-translate-y-1"
                 >
-                  <DynamicArt art={c.art} light />
-                  <p className="mt-4 px-1 text-[17px] font-bold">{c.title}</p>
-                  <p className="mt-1 px-1 text-[13px] leading-relaxed text-[#5C5C66]">{c.desc}</p>
+                  <DynamicArt art={c.art} />
+                  <p className="mt-4 px-1 text-[17px] font-bold text-ink">{c.title}</p>
+                  <p className="mt-1 px-1 text-[13px] leading-relaxed text-muted">{c.desc}</p>
                 </Link>
               )),
         )}
@@ -282,7 +286,7 @@ export function LandingPage() {
   return (
     <div>
       {/* HERO */}
-      <section className="relative overflow-hidden">
+      <section className="relative select-none overflow-hidden">
         <HeroDotGrid />
         <motion.div style={{ opacity: heroOpacity, y: heroY }} className="shell relative flex flex-col items-center pb-12 pt-14 text-center md:pt-20">
           <MotionReveal>
@@ -292,11 +296,11 @@ export function LandingPage() {
             <h1 className="mt-3 max-w-[800px] text-balance font-display text-[46px] font-normal leading-[0.98] tracking-tight text-ink md:text-[76px]">
               QR codes,
               <br />
-              <em>made simple.</em>
+              <em>made free.</em>
             </h1>
             <p className="mx-auto mt-5 max-w-[520px] text-[15px] leading-relaxed text-muted md:text-[17px]">
-              Create QR codes in seconds. Go static for something simple and
-              permanent, or dynamic when you want more control.
+              Create static and dynamic QR codes in seconds—100% free, with no
+              plans, no paywalls, and no scan limits.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link to="/create/static">
@@ -320,7 +324,7 @@ export function LandingPage() {
       <section className="relative overflow-hidden">
         <div className="shell relative py-12 text-center md:py-16">
           <FloatTile className="left-[6%] top-[12%]" duration={6.5}>
-            <MiniQR value="https://example.com/menu" size={64} />
+            <MiniQR value={`${frontendHomeUrl()}menu`} size={64} />
           </FloatTile>
           <FloatTile className="right-[8%] top-[8%]" duration={7.2} delay={0.8}>
             <div className="grid h-16 w-16 place-items-center rounded-2xl border border-hairline bg-canvas text-accent shadow-card">
@@ -360,13 +364,13 @@ export function LandingPage() {
                   tab === t ? "bg-canvas text-ink shadow-card" : "text-muted hover:text-ink"
                 }`}
               >
-                {t === "static" ? "Static codes" : "Dynamic links"}
+                {t === "static" ? "Static QRs" : "Dynamic QRs"}
               </button>
             ))}
           </div>
         </MotionReveal>
 
-        <div className="card-rail mt-8 w-full overflow-hidden" aria-label="QR types">
+        <div className="card-rail mt-6 w-full overflow-hidden py-2" aria-label="QR types">
           <motion.div
             key={tab}
             initial={{ opacity: 0 }}
