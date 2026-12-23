@@ -12,7 +12,7 @@ const linkCls = ({ isActive }: { isActive: boolean }) =>
   `rounded-full px-3.5 py-2 transition-colors hover:text-ink ${isActive ? "text-ink bg-canvas-soft" : ""}`;
 
 export function Navbar() {
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, loading, signOut, deleteAccount } = useAuth();
   const nav = useNavigate();
   const [accountMenu, setAccountMenu] = useState<{ x: number; y: number } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -45,7 +45,9 @@ export function Navbar() {
             <NavLink to="/create/static" className={linkCls}>Static QR</NavLink>
             <NavLink to="/create/dynamic" className={linkCls}>Dynamic QR</NavLink>
             <NavLink to="/contributors" className={linkCls}>Contributors</NavLink>
-            {user ? (
+            {loading ? (
+              <span className="h-8 w-20 animate-pulse rounded-full bg-canvas-soft" aria-hidden />
+            ) : user ? (
               <NavLink to="/my-qrs" className={linkCls}>My QRs</NavLink>
             ) : (
               <NavLink to="/signin" className={linkCls}>Sign in</NavLink>
@@ -53,7 +55,9 @@ export function Navbar() {
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
-            {user ? (
+            {loading ? (
+              <span className="h-8 w-24 animate-pulse rounded-full bg-canvas-soft" aria-hidden />
+            ) : user ? (
               <button
                 type="button"
                 aria-label="Account options"
@@ -81,7 +85,9 @@ export function Navbar() {
           <NavLink to="/create/static" className="whitespace-nowrap rounded-full px-3 py-1.5">Static QR</NavLink>
           <NavLink to="/create/dynamic" className="whitespace-nowrap rounded-full px-3 py-1.5">Dynamic QR</NavLink>
           <NavLink to="/contributors" className="whitespace-nowrap rounded-full px-3 py-1.5">Contributors</NavLink>
-          {user ? (
+          {loading ? (
+            <span className="h-6 w-16 animate-pulse rounded-full bg-canvas-soft" aria-hidden />
+          ) : user ? (
             <NavLink to="/my-qrs" className="whitespace-nowrap rounded-full px-3 py-1.5">My QRs</NavLink>
           ) : (
             <NavLink to="/signin" className="whitespace-nowrap rounded-full px-3 py-1.5">Sign in</NavLink>

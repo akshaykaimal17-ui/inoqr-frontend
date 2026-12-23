@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, type DragEvent, type MouseEvent } from "react";
+import { AuthLoading } from "../components/layout/AuthLoading";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { ErrorPage } from "../pages/ErrorPage";
 import { AnalyticsDialog } from "../components/qr/AnalyticsDialog";
@@ -151,7 +152,7 @@ function QrSkeleton() {
 }
 
 export function MyQRsPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [links, setLinks] = useState<DynamicLink[]>([]);
   const [folders, setFolders] = useState<QRFolder[]>([]);
   const [total, setTotal] = useState(0);
@@ -536,6 +537,8 @@ export function MyQRsPage() {
     endDrag();
     if (item?.kind === "qr") void moveLink(item.id, folderId);
   };
+
+  if (loading) return <AuthLoading />;
 
   if (!user) {
     return (

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AuthLoading } from "../components/layout/AuthLoading";
 import { GeneratorLayout } from "../components/layout/GeneratorLayout";
 import { CustomizePanel } from "../components/qr/CustomizePanel";
 import { FolderSelect } from "../components/qr/FolderSelect";
@@ -26,7 +27,7 @@ import type { DynamicLink, QRCustomization } from "../types";
 import { DEFAULT_QR_CUSTOMIZATION } from "../types";
 
 export function DynamicGeneratorPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [links, setLinks] = useState<DynamicLink[]>([]);
   const [name, setName] = useState("");
   const [destination, setDestination] = useState("");
@@ -118,6 +119,8 @@ export function DynamicGeneratorPage() {
       return null;
     }
   };
+
+  if (loading) return <AuthLoading />;
 
   if (!user) {
     return (
