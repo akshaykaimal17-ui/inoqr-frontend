@@ -131,7 +131,6 @@ function ColorField({
 interface CustomizePanelProps {
   value: QRCustomization;
   onChange: (patch: Partial<QRCustomization>) => void;
-  onReset: () => void;
   ecBumped: boolean;
   /** Persist an uploaded logo and return its URL (dynamic QR flow). */
   onUploadLogo?: (file: File) => Promise<string>;
@@ -140,7 +139,6 @@ interface CustomizePanelProps {
 export function CustomizePanel({
   value,
   onChange,
-  onReset,
   ecBumped,
   onUploadLogo,
 }: CustomizePanelProps) {
@@ -552,13 +550,6 @@ export function CustomizePanel({
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex h-9 items-center rounded-full border border-hairline bg-canvas px-4 text-[13px] font-semibold text-ink transition-colors duration-fast hover:border-faint"
-          >
-            Reset design
-          </button>
         </div>
         <p className="field-hint">
           {ecBumped

@@ -134,7 +134,6 @@ export function QRCustomizeDialog({
             <CustomizePanel
               value={custom}
               onChange={(patch) => setCustom((c) => ({ ...c, ...patch }))}
-              onReset={() => setCustom({ ...DEFAULT_QR_CUSTOMIZATION })}
               ecBumped={isLogoActive(custom, logoImage) && custom.errorCorrection !== "H"}
               onUploadLogo={onUploadLogo}
             />
