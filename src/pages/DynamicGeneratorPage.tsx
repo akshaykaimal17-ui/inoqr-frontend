@@ -71,11 +71,11 @@ export function DynamicGeneratorPage() {
   // Resolved center logo (built-in tile, uploaded tile, or none).
   const logoImage = useMemo(() => {
     if (custom.logoType === "builtin" && custom.builtinLogo) {
-      return builtinLogoDataUrl(custom.builtinLogo, glyphOnWhiteTile(custom.foregroundColor));
+      return builtinLogoDataUrl(custom.builtinLogo, custom.builtinLogoColor || glyphOnWhiteTile(custom.foregroundColor));
     }
     if (custom.logoType === "upload") return custom.uploadedLogo;
     return null;
-  }, [custom.logoType, custom.builtinLogo, custom.uploadedLogo, custom.foregroundColor]);
+  }, [custom.logoType, custom.builtinLogo, custom.builtinLogoColor, custom.uploadedLogo, custom.foregroundColor]);
 
   // Designer motif + hand-drawn eye artwork (null = engine rendering).
   const motif = useMemo<QRMotif | null>(() => {
@@ -87,11 +87,11 @@ export function DynamicGeneratorPage() {
   const savedCustom: QRCustomization = createdLink?.custom ?? DEFAULT_QR_CUSTOMIZATION;
   const savedLogoImage = useMemo(() => {
     if (savedCustom.logoType === "builtin" && savedCustom.builtinLogo) {
-      return builtinLogoDataUrl(savedCustom.builtinLogo, glyphOnWhiteTile(savedCustom.foregroundColor));
+      return builtinLogoDataUrl(savedCustom.builtinLogo, savedCustom.builtinLogoColor || glyphOnWhiteTile(savedCustom.foregroundColor));
     }
     if (savedCustom.logoType === "upload") return savedCustom.uploadedLogo;
     return null;
-  }, [savedCustom.logoType, savedCustom.builtinLogo, savedCustom.uploadedLogo, savedCustom.foregroundColor]);
+  }, [savedCustom.logoType, savedCustom.builtinLogo, savedCustom.builtinLogoColor, savedCustom.uploadedLogo, savedCustom.foregroundColor]);
   const hasDesignChanges =
     createdLink !== null &&
     customizationKey(custom, logoImage) !== customizationKey(savedCustom, savedLogoImage);

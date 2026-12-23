@@ -80,9 +80,9 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Composite an uploaded file onto the standard white rounded tile,
- * downscaled to 256px so it stays crisp in exports and cheap in history.
- * Local-only — nothing leaves the browser.
+ * Downscale an uploaded logo to 256px while preserving transparency
+ * (matching Dynamic QR uploads; QR dots behind it are cleared by
+ * `hideBackgroundDots: true`). Local-only — nothing leaves the browser.
  */
 export async function fileToLogoTile(file: File): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
@@ -93,19 +93,10 @@ export async function fileToLogoTile(file: File): Promise<string> {
     canvas.height = TILE;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is unavailable.");
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.roundRect(0, 0, TILE, TILE, 60);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(0, 0, TILE, TILE, 60);
-    ctx.clip();
-    const cover = Math.max(TILE / img.width, TILE / img.height);
-    const dw = img.width * cover;
-    const dh = img.height * cover;
+    const scale = Math.min(TILE / img.width, TILE / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
     ctx.drawImage(img, (TILE - dw) / 2, (TILE - dh) / 2, dw, dh);
-    ctx.restore();
     return canvas.toDataURL("image/png");
   } finally {
     URL.revokeObjectURL(objectUrl);

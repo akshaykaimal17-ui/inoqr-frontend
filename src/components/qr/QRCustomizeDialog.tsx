@@ -45,11 +45,11 @@ export function QRCustomizeDialog({
 
   const logoImage = useMemo(() => {
     if (custom.logoType === "builtin" && custom.builtinLogo) {
-      return builtinLogoDataUrl(custom.builtinLogo, glyphOnWhiteTile(custom.foregroundColor));
+      return builtinLogoDataUrl(custom.builtinLogo, custom.builtinLogoColor || glyphOnWhiteTile(custom.foregroundColor));
     }
     if (custom.logoType === "upload") return custom.uploadedLogo;
     return null;
-  }, [custom.logoType, custom.builtinLogo, custom.uploadedLogo, custom.foregroundColor]);
+  }, [custom.logoType, custom.builtinLogo, custom.builtinLogoColor, custom.uploadedLogo, custom.foregroundColor]);
 
   const motif = useMemo(() => {
     const inner = motifInner(custom.moduleMotif);

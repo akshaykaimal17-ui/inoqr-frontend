@@ -86,7 +86,7 @@ function LinkThumb({ link }: { link: DynamicLink }) {
   const custom: QRCustomization = link.custom ?? DEFAULT_QR_CUSTOMIZATION;
   const logoImage =
     custom.logoType === "builtin" && custom.builtinLogo
-      ? builtinLogoDataUrl(custom.builtinLogo, glyphOnWhiteTile(custom.foregroundColor))
+      ? builtinLogoDataUrl(custom.builtinLogo, custom.builtinLogoColor || glyphOnWhiteTile(custom.foregroundColor))
       : custom.logoType === "upload"
         ? custom.uploadedLogo
         : null;
