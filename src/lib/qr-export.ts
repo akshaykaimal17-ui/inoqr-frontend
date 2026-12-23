@@ -89,7 +89,11 @@ export function downloadSvgText(data: string, filename: string): void {
  * Rasterize a live QR svg element (with extensions applied) to a PNG blob
  * at the requested pixel size. The SVG already carries its quiet zone.
  */
-export async function rasterizeQrSvg(svg: SVGSVGElement, sizePx: number): Promise<Blob> {
+export async function rasterizeQrSvg(
+  svg: SVGSVGElement,
+  sizePx: number,
+  transparent = false,
+): Promise<Blob> {
   const data = serializeQrSvg(svg);
   const svgBlob = new Blob([data], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(svgBlob);
@@ -100,6 +104,10 @@ export async function rasterizeQrSvg(svg: SVGSVGElement, sizePx: number): Promis
     canvas.height = sizePx;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is unavailable.");
+    if (!transparent) {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, sizePx, sizePx);
+    }
     ctx.drawImage(img, 0, 0, sizePx, sizePx);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
     if (!blob) throw new Error("Could not encode the PNG.");

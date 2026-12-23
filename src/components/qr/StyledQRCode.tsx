@@ -8,6 +8,7 @@ import { downloadSvgText, rasterizeQrSvg, serializeQrSvg, triggerDownload } from
 export interface StyledQRExportHandle {
   downloadPNG: (filenameBase: string) => Promise<void>;
   downloadSVG: (filenameBase: string) => Promise<void>;
+  downloadTransparentPNG: (filenameBase: string) => Promise<void>;
 }
 
 export interface QRMotif {
@@ -85,7 +86,7 @@ export const StyledQRCode = forwardRef<StyledQRExportHandle, StyledQRCodeProps>(
         if (!m && !e) return null;
         return containerRef.current?.querySelector("svg") ?? null;
       };
-      const buildExporter = (): QRCodeStyling | null => {
+      const buildExporter = (transparent = false): QRCodeStyling | null => {
         const { value: data, options: current, exportSize: size } = liveRef.current;
         if (!data.trim()) return null;
         return new QRCodeStyling({
@@ -93,21 +94,38 @@ export const StyledQRCode = forwardRef<StyledQRExportHandle, StyledQRCodeProps>(
           width: size,
           height: size,
           margin: Math.max(16, Math.round(size * 0.05)),
+          // An empty color makes qr-code-styling skip the background rect.
+          backgroundOptions: transparent
+            ? { ...current.backgroundOptions, color: "" }
+            : current.backgroundOptions,
         });
       };
-      return {
-        async downloadPNG(filenameBase: string): Promise<void> {
-          const svg = liveArtworkSvg();
-          if (svg) {
-            const blob = await rasterizeQrSvg(svg, liveRef.current.exportSize);
-            const url = URL.createObjectURL(blob);
-            triggerDownload(url, `${filenameBase}.png`);
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-            return;
+      const exportPng = async (filenameBase: string, transparent: boolean): Promise<void> => {
+        const svg = liveArtworkSvg();
+        if (svg) {
+          const clone = svg.cloneNode(true) as SVGSVGElement;
+          if (transparent) {
+            clone.querySelectorAll('[id^="background-color-"]').forEach((n) => {
+              n.setAttribute("fill", "transparent");
+            });
           }
-          const exporter = buildExporter();
-          if (exporter) await exporter.download({ name: filenameBase, extension: "png" });
-        },
+          const blob = await rasterizeQrSvg(clone, liveRef.current.exportSize, transparent);
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, `${filenameBase}${transparent ? "-transparent" : ""}.png`);
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          return;
+        }
+        const exporter = buildExporter(transparent);
+        if (exporter) {
+          await exporter.download({
+            name: `${filenameBase}${transparent ? "-transparent" : ""}`,
+            extension: "png",
+          });
+        }
+      };
+      return {
+        downloadPNG: (filenameBase) => exportPng(filenameBase, false),
+        downloadTransparentPNG: (filenameBase) => exportPng(filenameBase, true),
         async downloadSVG(filenameBase: string): Promise<void> {
           const svg = liveArtworkSvg();
           if (svg) {
@@ -122,5 +140,7 @@ export const StyledQRCode = forwardRef<StyledQRExportHandle, StyledQRCodeProps>(
     [],
   );
 
-  return <div ref={containerRef} aria-label="Styled QR code" role="img" />;
+  return (
+    <div ref={containerRef} aria-label="Styled QR code" role="img" className="flex justify-center" />
+  );
 });
