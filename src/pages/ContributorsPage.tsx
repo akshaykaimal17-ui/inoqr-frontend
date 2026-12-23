@@ -1,21 +1,6 @@
-import { motion } from "framer-motion";
 import { ContributorRow } from "../components/contributors/ContributorRow";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { contributorGroups } from "../data/contributors";
-
-function SectionRule() {
-  return (
-    <div aria-hidden className="overflow-hidden">
-      <motion.span
-        className="block h-px origin-left bg-hairline"
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </div>
-  );
-}
 
 export function ContributorsPage() {
   return (
@@ -31,14 +16,11 @@ export function ContributorsPage() {
       </MotionReveal>
 
       {contributorGroups.map((group) => (
-        <section key={group.label} className="mt-12">
+        <section key={group.label} className="mt-14">
           <MotionReveal>
             <p className="mono-label text-[11px] font-medium text-muted">{group.label}</p>
-            <div className="mt-3">
-              <SectionRule />
-            </div>
           </MotionReveal>
-          <div className="mt-2">
+          <div className="mt-4">
             {group.members.map((member, i) => (
               <MotionReveal key={`${group.label}-${i}`} delay={Math.min(i * 0.06, 0.18)}>
                 <ContributorRow contributor={member} />

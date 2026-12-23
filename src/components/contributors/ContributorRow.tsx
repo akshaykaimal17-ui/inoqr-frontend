@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Contributor } from "../../data/contributors";
 
 function GitHubIcon() {
@@ -39,15 +39,57 @@ function SocialLink({ label, href, icon }: { label: string; href: string; icon?:
   );
 }
 
+function Avatar({ contributor }: { contributor: Contributor }) {
+  const [src, setSrc] = useState(
+    `https://github.com/${contributor.githubUser}.png?size=96`,
+  );
+  const [failed, setFailed] = useState(false);
+  const initials = contributor.name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  if (failed) {
+    return (
+      <span
+        aria-hidden
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-hairline bg-canvas-soft text-[13px] font-bold text-muted"
+      >
+        {initials}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={contributor.name}
+      width={48}
+      height={48}
+      loading="lazy"
+      onError={() => {
+        if (src === contributor.avatarFallback) setFailed(true);
+        else setSrc(contributor.avatarFallback);
+      }}
+      className="h-12 w-12 shrink-0 rounded-full border border-hairline bg-canvas-soft object-cover"
+    />
+  );
+}
+
 export function ContributorRow({ contributor }: { contributor: Contributor }) {
   return (
     <div className="group border-t border-hairline py-6 last:border-b">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-        <div className="transition-transform duration-base group-hover:translate-x-1">
-          <p className="font-display text-[24px] font-normal leading-tight tracking-tight text-ink">
-            {contributor.name}
-          </p>
-          <p className="mt-1 text-[13px] font-medium text-muted">{contributor.role}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex items-center gap-4 transition-transform duration-base group-hover:translate-x-1">
+          <Avatar contributor={contributor} />
+          <div>
+            <p className="font-display text-[24px] font-normal leading-tight tracking-tight text-ink">
+              {contributor.name}
+            </p>
+            <p className="mt-1 text-[15px] font-medium text-muted">{contributor.role}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] font-semibold sm:justify-end">
           <SocialLink label="Portfolio" href={contributor.portfolio} />
