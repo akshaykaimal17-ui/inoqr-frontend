@@ -7,9 +7,7 @@ import {
   Folder,
   FolderPlus,
   Globe,
-  LayoutGrid,
   Link2,
-  List,
   MoreVertical,
   Pencil,
   Search,
@@ -17,13 +15,14 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type DragEvent, type MouseEvent } from "react";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { ErrorPage } from "../pages/ErrorPage";
 import { AnalyticsDialog } from "../components/qr/AnalyticsDialog";
 import { ConfirmDeleteDialog } from "../components/qr/ConfirmDeleteDialog";
 import { FolderDialog, type FolderDialogMode } from "../components/qr/FolderDialog";
 import { QRCustomizeDialog } from "../components/qr/QRCustomizeDialog";
+import { QRDetailsDialog } from "../components/qr/QRDetailsDialog";
 import { StyledQRCode, type QRMotif } from "../components/qr/StyledQRCode";
 import { ContextMenu, type ContextMenuItem } from "../components/ui/ContextMenu";
 import { Input } from "../components/ui/Input";
@@ -45,9 +44,10 @@ import {
   listLinks,
   moveQr,
   renameQr,
-  setQrMeta,
   shortUrl,
+  toQrDesign,
   updateQr,
+  uploadQrLogo,
 } from "../services/dynamic-store";
 import {
   createFolder,
@@ -120,25 +120,9 @@ type Row = {
 };
 
 type Menu = { x: number; y: number; kind: "folder" | "link"; id: string };
-type View = "list" | "grid";
 
-/** Placeholder that mirrors the table/grid while backend data is in flight. */
-function QrSkeleton({ grid }: { grid: boolean }) {
-  if (grid) {
-    return (
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading QRs">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="card flex flex-col items-center p-5">
-            <div className="h-20 w-20 animate-pulse rounded-lg bg-canvas-soft" />
-            <div className="mt-4 h-3 w-28 animate-pulse rounded bg-canvas-soft" />
-            <div className="mt-2 h-2.5 w-36 animate-pulse rounded bg-canvas-soft" />
-            <div className="mt-4 h-5 w-20 animate-pulse rounded-full bg-canvas-soft" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
+/** Placeholder that mirrors the table while backend data is in flight. */
+function QrSkeleton() {
   return (
     <div className="card mt-5 overflow-hidden" aria-busy="true" aria-label="Loading QRs">
       <div className="flex gap-6 border-b border-hairline bg-canvas-soft px-5 py-3 text-[12px] font-semibold text-muted">
@@ -184,9 +168,9 @@ export function MyQRsPage() {
   const [onlyVisits, setOnlyVisits] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
-  const [view, setView] = useState<View>("list");
   const [menu, setMenu] = useState<Menu | null>(null);
   const [editingLinkId, setEditingLinkId] = useState<string | null>(null);
+  const [detailsLinkId, setDetailsLinkId] = useState<string | null>(null);
   const [renamingLinkId, setRenamingLinkId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -199,6 +183,13 @@ export function MyQRsPage() {
     id?: string;
     name: string;
   } | null>(null);
+  const [dragging, setDragging] = useState<{
+    kind: "qr" | "folder";
+    id: string;
+    title: string;
+  } | null>(null);
+  const [trashHot, setTrashHot] = useState(false);
+  const [dropFolderId, setDropFolderId] = useState<string | null>(null);
 
   /** Re-run the current server query (after a mutation or on 404 Refresh). */
   const refresh = () => setReloadToken((n) => n + 1);
@@ -312,6 +303,7 @@ export function MyQRsPage() {
   const currentPage = Math.min(page, pageCount);
 
   const editingLink = links.find((l) => l.id === editingLinkId);
+  const detailsLink = links.find((l) => l.id === detailsLinkId);
   const renamingLink = links.find((l) => l.id === renamingLinkId);
   const pendingDeleteLink = links.find((l) => l.id === pendingDeleteId);
   const activeFolder = folders.find((f) => f.id === scope);
@@ -378,8 +370,7 @@ export function MyQRsPage() {
     destination: string,
   ) => {
     try {
-      await updateQr(id, { destination });
-      setQrMeta(id, { custom });
+      await updateQr(id, { destination, design: toQrDesign(custom) });
       setEditingLinkId(null);
       setActionError("");
       setForbiddenError(false);
@@ -456,16 +447,17 @@ export function MyQRsPage() {
         },
       },
       {
-        label: "Move to folder",
-        icon: <Folder size={14} />,
-        children: folders.length
-          ? folders.map((f) => ({ label: f.name, onClick: () => moveLink(menu.id, f.id) }))
-          : [{ label: "No folders yet", onClick: () => {} }],
+        label: "Edit design",
+        icon: <Pencil size={14} />,
+        onClick: () => setEditingLinkId(menu.id),
       },
       {
-        label: "Move to root",
+        label: "Move to…",
         icon: <Folder size={14} />,
-        onClick: () => moveLink(menu.id, null),
+        children: [
+          { label: "Root (no folder)", onClick: () => moveLink(menu.id, null) },
+          ...folders.map((f) => ({ label: f.name, onClick: () => moveLink(menu.id, f.id) })),
+        ],
       },
       {
         label: "Scan analytics",
@@ -486,8 +478,63 @@ export function MyQRsPage() {
       setScope(row.id);
       setPage(1);
     } else if (row.link) {
-      setEditingLinkId(row.link.id);
+      setDetailsLinkId(row.link.id);
     }
+  };
+
+  const DRAG_MIME = "application/x-inoqr-drag";
+
+  const startDrag = (
+    event: DragEvent<HTMLTableRowElement>,
+    kind: "qr" | "folder",
+    id: string,
+    title: string,
+  ) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData(DRAG_MIME, JSON.stringify({ kind, id, title }));
+    event.dataTransfer.setData("text/plain", title);
+    setDragging({ kind, id, title });
+  };
+
+  const endDrag = () => {
+    setDragging(null);
+    setTrashHot(false);
+    setDropFolderId(null);
+  };
+
+  const readDrag = (event: DragEvent<HTMLElement>) => {
+    try {
+      const raw = event.dataTransfer.getData(DRAG_MIME);
+      if (raw) return JSON.parse(raw) as { kind: "qr" | "folder"; id: string; title: string };
+    } catch {
+      /* ignore malformed drag payloads */
+    }
+    return dragging;
+  };
+
+  const onTrashOver = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setTrashHot(true);
+  };
+
+  const onTrashDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const item = readDrag(event);
+    endDrag();
+    if (!item) return;
+    // Deletion still goes through the safety dialogs (hold-to-confirm).
+    if (item.kind === "qr") setPendingDeleteId(item.id);
+    else removeFolder(item.id);
+  };
+
+  const onFolderDrop = (event: DragEvent<HTMLTableRowElement>, folderId: string) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const item = readDrag(event);
+    endDrag();
+    if (item?.kind === "qr") void moveLink(item.id, folderId);
   };
 
   if (!user) {
@@ -513,7 +560,32 @@ export function MyQRsPage() {
   }
 
   return (
-    <div className="shell py-10 md:py-14">
+    <div className={`shell py-10 md:py-14 transition-[filter] duration-200 ${dragging ? "blur-[3px] opacity-80" : ""}`}>
+      {dragging && (
+        <div className="pointer-events-none fixed inset-0 z-50 bg-black/35">
+          <div className="absolute left-1/2 top-24 -translate-x-1/2">
+            <div
+              onDragOver={onTrashOver}
+              onDragLeave={() => setTrashHot(false)}
+              onDrop={onTrashDrop}
+              aria-label="Drop here to delete"
+              className={`pointer-events-auto flex h-28 w-28 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed transition-all duration-fast ${
+                trashHot
+                  ? "scale-110 border-red-400 bg-red-600 text-white shadow-[0_0_40px_rgba(239,68,68,0.5)]"
+                  : "border-red-500/60 bg-red-600/20 text-red-400"
+              }`}
+            >
+              <Trash2 size={30} />
+              <span className="text-[11px] font-semibold">Drop to delete</span>
+            </div>
+            <p className="mt-3 text-center text-[12px] font-medium text-white/90">
+              {dragging.kind === "qr"
+                ? "Drop on a folder to move · Drop here to delete"
+                : "Drop here to delete folder"}
+            </p>
+          </div>
+        </div>
+      )}
       <MotionReveal>
         <p className="mono-label text-[11px] font-medium text-faint">Dashboard</p>
         <h1 className="mt-3 font-display text-[36px] font-normal leading-[1.0] tracking-tight text-ink md:text-[46px]">
@@ -620,24 +692,6 @@ export function MyQRsPage() {
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
-          <div className="flex items-center gap-1 rounded-md border border-hairline p-1">
-            <button
-              aria-label="List view"
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-              className={`grid h-7 w-7 place-items-center rounded transition-transform duration-fast active:scale-90 ${view === "list" ? "bg-accent text-white" : "text-muted hover:text-ink"}`}
-            >
-              <List size={15} />
-            </button>
-            <button
-              aria-label="Grid view"
-              aria-pressed={view === "grid"}
-              onClick={() => setView("grid")}
-              className={`grid h-7 w-7 place-items-center rounded transition-transform duration-fast active:scale-90 ${view === "grid" ? "bg-accent text-white" : "text-muted hover:text-ink"}`}
-            >
-              <LayoutGrid size={15} />
-            </button>
-          </div>
         </div>
       </div>
 
@@ -655,13 +709,15 @@ export function MyQRsPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-accent/30 bg-accent/5 px-4 py-3">
           <span className="text-[13px] font-semibold text-ink">{selected.length} selected</span>
           <div className="flex items-center gap-2">
+            <label htmlFor="bulk-folder" className="text-[13px] font-medium text-muted">Move to:</label>
             <select
+              id="bulk-folder"
               aria-label="Move selected QRs to folder"
               value={bulkFolder ?? ""}
               onChange={(e) => setBulkFolder(e.target.value || null)}
               className="h-9 rounded-md border border-hairline bg-canvas px-2 text-[13px] font-medium text-ink"
             >
-              <option value="">Root</option>
+              <option value="">Root (no folder)</option>
               {folders.map((f) => (
                 <option key={f.id} value={f.id}>{f.name}</option>
               ))}
@@ -671,7 +727,7 @@ export function MyQRsPage() {
               onClick={() => void bulkMoveSelected()}
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-hairline px-3 text-[13px] font-semibold text-ink transition-transform duration-fast active:scale-95 hover:border-faint"
             >
-              <Folder size={14} /> Move to folder
+              <Folder size={14} /> Move
             </button>
           </div>
           <button
@@ -700,7 +756,7 @@ export function MyQRsPage() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
           >
-            <QrSkeleton grid={view === "grid"} />
+            <QrSkeleton />
           </motion.div>
         ) : (
           <motion.div
@@ -718,7 +774,7 @@ export function MyQRsPage() {
                   Try a different search, or create a QR or folder.
                 </p>
               </div>
-            ) : view === "list" ? (
+            ) : (
               <div className="card mt-5 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[840px] border-collapse text-left">
@@ -746,8 +802,37 @@ export function MyQRsPage() {
                       {rows.map((row) => (
                         <tr
                           key={row.id}
+                          draggable
+                          onDragStart={(e) =>
+                            startDrag(e, row.kind === "folder" ? "folder" : "qr", row.id, row.title)
+                          }
+                          onDragEnd={endDrag}
+                          onDragOver={
+                            row.kind === "folder" && dragging?.kind === "qr"
+                              ? (e) => {
+                                  e.preventDefault();
+                                  e.dataTransfer.dropEffect = "move";
+                                  setDropFolderId(row.id);
+                                }
+                              : undefined
+                          }
+                          onDragLeave={
+                            row.kind === "folder"
+                              ? (e) => {
+                                  if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                                    setDropFolderId((v) => (v === row.id ? null : v));
+                                }
+                              : undefined
+                          }
+                          onDrop={
+                            row.kind === "folder"
+                              ? (e) => onFolderDrop(e, row.id)
+                              : undefined
+                          }
                           onClick={() => openRow(row)}
-                          className="cursor-pointer border-t border-hairline text-[13px] transition-colors hover:bg-canvas-soft/60"
+                          className={`cursor-grab active:cursor-grabbing border-t border-hairline text-[13px] transition-colors hover:bg-canvas-soft/60 ${
+                            dropFolderId === row.id ? "bg-accent/10 ring-1 ring-inset ring-accent" : ""
+                          }`}
                         >
                           <td className="px-3 py-3">
                             {row.kind === "link" && (
@@ -854,51 +939,6 @@ export function MyQRsPage() {
                     </tbody>
                   </table>
                 </div>
-              </div>
-            ) : (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {rows.map((row) => (
-                  <div key={row.id} className="card flex flex-col p-5">
-                    {row.kind === "folder" ? (
-                      <div className="mx-auto grid h-20 w-20 place-items-center rounded-lg bg-accent/10 text-accent">
-                        <Folder size={30} />
-                      </div>
-                    ) : (
-                      <div className="mx-auto rounded-md bg-white p-3">
-                        {row.link && <LinkThumb link={row.link} />}
-                      </div>
-                    )}
-                    <p className="mt-4 truncate text-[15px] font-bold text-ink">{row.title}</p>
-                    {row.kind === "folder" && (
-                      <p className="text-[12px] text-muted">
-                        {row.count ?? 0} {(row.count ?? 0) === 1 ? "link" : "links"}
-                      </p>
-                    )}
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {row.kind === "folder" ? (
-                        <Pill><Folder size={12} /> Folder</Pill>
-                      ) : (
-                        <Pill tone="accent"><Globe size={12} /> {row.link ? qrType(row.link) : "QR"}</Pill>
-                      )}
-                      <span className="text-[12px] text-faint">{row.scans} scans</span>
-                    </div>
-                    <div className="mt-4 flex justify-end gap-2 border-t border-hairline pt-3">
-                      <button
-                        onClick={() => openRow(row)}
-                        className="text-[13px] font-semibold text-accent hover:underline"
-                      >
-                        {row.kind === "folder" ? "Open folder" : "Customize"}
-                      </button>
-                      <button
-                        onClick={(e) => openMenu(e, row.kind, row.id)}
-                        aria-label={`More options for ${row.title}`}
-                        className="grid h-7 w-7 place-items-center text-faint hover:text-ink"
-                      >
-                        <MoreVertical size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
               </div>
             )}
           </motion.div>
@@ -1021,11 +1061,27 @@ export function MyQRsPage() {
         />
       )}
 
+      {detailsLink && (
+        <QRDetailsDialog
+          link={detailsLink}
+          onClose={() => setDetailsLinkId(null)}
+          onEdit={() => {
+            setDetailsLinkId(null);
+            setEditingLinkId(detailsLink.id);
+          }}
+          onAnalytics={() => {
+            setDetailsLinkId(null);
+            setAnalyticsLinkId(detailsLink.id);
+          }}
+        />
+      )}
+
       {editingLink && (
         <QRCustomizeDialog
           link={editingLink}
           onClose={() => setEditingLinkId(null)}
           onSave={(custom, destination) => saveCustomization(editingLink.id, custom, destination)}
+          onUploadLogo={uploadQrLogo}
         />
       )}
 

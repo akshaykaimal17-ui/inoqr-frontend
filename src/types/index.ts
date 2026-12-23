@@ -102,8 +102,10 @@ export interface QRCustomization {
   eyeCenterColor: string;
   logoType: QRLogoType;
   builtinLogo: string | null;
-  /** Data URL of the composited logo tile (built-in or uploaded). */
+  /** Data URL or object-storage URL of the composited logo tile. */
   uploadedLogo: string | null;
+  /** Object-storage URL persisted by the backend for uploaded logos. */
+  logoUrl?: string | null;
   logoSize: QRLogoSize;
   errorCorrection: QRErrorCorrection;
   /** Designer module motif id ("none" or a MODULE_MOTIFS id). */
@@ -121,6 +123,7 @@ export const DEFAULT_QR_CUSTOMIZATION: QRCustomization = {
   logoType: "none",
   builtinLogo: null,
   uploadedLogo: null,
+  logoUrl: null,
   logoSize: "md",
   errorCorrection: "M",
   moduleMotif: "none",

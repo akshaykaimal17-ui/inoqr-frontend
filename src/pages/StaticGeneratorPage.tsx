@@ -6,10 +6,10 @@ import { QRPreview } from "../components/qr/QRPreview";
 import type { QRMotif, StyledQRExportHandle } from "../components/qr/StyledQRCode";
 import { Button } from "../components/ui/Button";
 import { FieldError, Input, Textarea } from "../components/ui/Input";
-import { Pill, SegmentedControl } from "../components/ui/Primitives";
+import { SegmentedControl } from "../components/ui/Primitives";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { glyphOnWhiteTile } from "../lib/qr-color";
-import { buildStaticPayload, DEFAULT_STATIC_FORM, payloadCharInfo, STATIC_KINDS, validateStaticForm } from "../lib/qr-encode";
+import { buildStaticPayload, DEFAULT_STATIC_FORM, STATIC_KINDS, validateStaticForm } from "../lib/qr-encode";
 import { builtinLogoDataUrl } from "../lib/qr-logos";
 import { motifInner } from "../lib/qr-motifs";
 import { resolveEyeArt, type QREyeArt } from "../lib/qr-art";
@@ -36,7 +36,6 @@ export function StaticGeneratorPage() {
   const payload = useMemo(() => buildStaticPayload(form), [form]);
   const errors = useMemo(() => validateStaticForm(form), [form]);
   const hasError = Object.keys(errors).length > 0;
-  const info = payloadCharInfo(payload);
 
   // Resolved center logo (built-in tile, uploaded tile, or none).
   const logoImage = useMemo(() => {
@@ -76,14 +75,8 @@ export function StaticGeneratorPage() {
 
   return (
     <GeneratorLayout
-      eyebrow="Static QR"
       title="Create a static QR code"
       lede="Data is encoded directly into the pattern. It never expires and needs no account. Type, design, export."
-      badge={
-        <Pill tone={info.level === "ok" ? "neutral" : info.level === "warn" ? "warn" : "warn"}>
-          {info.chars} chars
-        </Pill>
-      }
       sidebar={
         <div>
           <div className="flex items-center justify-between">

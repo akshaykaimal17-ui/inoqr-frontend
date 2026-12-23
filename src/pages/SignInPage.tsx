@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { apiUrl } from "../services/api";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { MotionReveal } from "../components/motion/MotionReveal";
 import { useAuth } from "../services/auth";
@@ -51,10 +50,6 @@ export function SignInPage() {
         <div className="card p-7 md:p-9">
           <p className="mono-label text-[11px] font-medium text-faint">INOQR account</p>
           <h1 className="mt-2 font-display text-[32px] font-normal leading-[1.0] tracking-tight">Welcome back</h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            One click unlocks dynamic QR links — editable destinations, slugs, and scan counts.
-            Static QR never needs an account.
-          </p>
 
           {user ? (
             <div className="mt-6 rounded-md border border-hairline bg-canvas-soft p-4">
@@ -74,8 +69,10 @@ export function SignInPage() {
                 {loading === "github" ? "Connecting to GitHub…" : "Continue with GitHub"}
               </Button>
               <p className="mt-4 text-center text-[12px] leading-relaxed text-faint">
-                You'll be redirected to {apiUrl("/")} to sign in securely, then brought back here.
-                <br />By continuing you agree to the studio terms.
+                By continuing you agree to our{" "}
+                <Link to="/terms" className="font-semibold text-accent hover:underline">Terms of Service</Link>
+                {" "}and{" "}
+                <Link to="/privacy" className="font-semibold text-accent hover:underline">Privacy Policy</Link>.
               </p>
             </div>
           )}

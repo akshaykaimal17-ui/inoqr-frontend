@@ -1,3 +1,5 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { GeneratorLayout } from "../components/layout/GeneratorLayout";
@@ -18,7 +20,7 @@ import { resolveEyeArt, type QREyeArt } from "../lib/qr-art";
 import { customizationKey, isLogoActive } from "../lib/qr-style";
 import { errorMessage } from "../services/api";
 import { useAuth } from "../services/auth";
-import { createQr, listLinks, setQrMeta, shortUrl } from "../services/dynamic-store";
+import { createQr, listLinks, shortUrl, toQrDesign, uploadQrLogo } from "../services/dynamic-store";
 import { createFolder, listFolders, type QRFolder } from "../services/folders";
 import type { DynamicLink, QRCustomization } from "../types";
 import { DEFAULT_QR_CUSTOMIZATION } from "../types";
@@ -31,6 +33,7 @@ export function DynamicGeneratorPage() {
   const [folders, setFolders] = useState<QRFolder[]>([]);
   const [folderId, setFolderId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
+  const [createdFlash, setCreatedFlash] = useState(false);
   const [custom, setCustom] = useState<QRCustomization>(DEFAULT_QR_CUSTOMIZATION);
   const qrApiRef = useRef<StyledQRExportHandle | null>(null);
 
@@ -89,11 +92,16 @@ export function DynamicGeneratorPage() {
       return setFormError("Destination must start with http:// or https://");
     setFormError("");
     try {
-      const created = await createQr({ name: cleanName, destination: destination.trim(), folderId });
-      // Only the design snapshot is client-side; all QR data comes from the API.
-      setQrMeta(created.id, { custom });
+      await createQr({
+        name: cleanName,
+        destination: destination.trim(),
+        folderId,
+        design: toQrDesign(custom),
+      });
       setName("");
       setDestination("");
+      setCreatedFlash(true);
+      window.setTimeout(() => setCreatedFlash(false), 2200);
       await refresh();
     } catch (error) {
       setFormError(errorMessage(error));
@@ -114,7 +122,6 @@ export function DynamicGeneratorPage() {
   if (!user) {
     return (
       <GeneratorLayout
-        eyebrow="Dynamic QR"
         title="Dynamic links need an account"
         lede="Dynamic codes point at a short link you can retarget after printing. Sign in to create and manage them."
         sidebar={
@@ -138,10 +145,8 @@ export function DynamicGeneratorPage() {
 
   return (
     <GeneratorLayout
-      eyebrow="Dynamic QR"
       title="Editable links with scan counts"
       lede="Give each link a destination, print its QR, and update the URL in My QRs whenever you need a fresh export."
-      badge={<Pill tone="accent">{links.length} links</Pill>}
       sidebar={
         <div>
           <div className="flex items-center justify-between">
@@ -207,7 +212,31 @@ export function DynamicGeneratorPage() {
       </div>
       <FieldError message={formError || undefined} />
       <div className="mt-4">
-        <Button variant="accent" onClick={createLink}>Create dynamic link</Button>
+        <AnimatePresence mode="wait" initial={false}>
+          {createdFlash ? (
+            <motion.div
+              key="created"
+              initial={{ opacity: 0, y: 6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.97 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Button variant="accent" icon={<Check size={16} />} disabled>
+                Dynamic QR created
+              </Button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="create"
+              initial={{ opacity: 0, y: 6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.97 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Button variant="accent" onClick={createLink}>Create dynamic link</Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* CUSTOMIZE */}
@@ -220,6 +249,7 @@ export function DynamicGeneratorPage() {
             onChange={(patch) => setCustom((c) => ({ ...c, ...patch }))}
             onReset={() => setCustom({ ...DEFAULT_QR_CUSTOMIZATION })}
             ecBumped={isLogoActive(custom, logoImage) && custom.errorCorrection !== "H"}
+            onUploadLogo={uploadQrLogo}
           />
         </div>
       </div>

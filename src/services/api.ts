@@ -62,9 +62,12 @@ export function isConflict(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 409 || error.code === "CONFLICT");
 }
 
-/** True for field-level validation failures. */
+/** True for field-level validation failures and oversized uploads (413). */
 export function isValidationError(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 422 || error.code === "VALIDATION_ERROR");
+  return (
+    error instanceof ApiError &&
+    (error.status === 422 || error.status === 413 || error.code === "VALIDATION_ERROR")
+  );
 }
 
 interface BackendError {
@@ -81,7 +84,9 @@ interface BackendError {
  */
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body !== undefined && !headers.has("Content-Type")) {
+  const isFormBody =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (options.body !== undefined && !isFormBody && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 

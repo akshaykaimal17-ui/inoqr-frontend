@@ -37,14 +37,14 @@ const ERROR_COPY: Record<string, ErrorCopy> = {
   },
   FORBIDDEN: {
     label: "403 · FORBIDDEN",
-    title: "Request blocked.",
-    description: "The server rejected this request's origin. Open INOQR from the configured frontend URL (FRONTEND_URL) and reload.",
+    title: "Access forbidden.",
+    description: "You don't have permission to view this page. Check the address or try again.",
     retry: true,
   },
   NOT_FOUND: {
     label: "404 · NOT_FOUND",
     title: "We couldn't find that.",
-    description: "The resource doesn't exist or belongs to another account.",
+    description: "The page you're looking for doesn't exist.",
   },
   METHOD_NOT_ALLOWED: {
     label: "405 · METHOD_NOT_ALLOWED",
@@ -114,7 +114,7 @@ export function ErrorPage({
           {copy.title}
         </h1>
         <p className="mt-3 text-[14px] leading-relaxed text-muted">
-          {message && key !== "FORBIDDEN" ? message : copy.description}
+          {message || copy.description}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-2">
           <Link

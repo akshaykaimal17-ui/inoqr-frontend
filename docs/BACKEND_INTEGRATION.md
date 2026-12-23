@@ -42,8 +42,9 @@ In production set the backend's `API_BASE_URL` to the real public origin, since
 `QrCodeResponse` → `DynamicLink`: `id`, `name`, `slug`, `destination`,
 `folder_id` → `folderId`, `resolver_url` → `resolverUrl`, `total_scans` →
 `scans` (list responses), `created_at` / `updated_at` → `createdAt` /
-`updatedAt`. `custom` is the only client-side field (design snapshot in
-`localStorage`; backend design persistence is coming soon).
+`updatedAt`. `design` → `custom` (`QRCustomization`): the backend persists QR
+styling as JSON and serves uploaded logos via `POST /api/v1/qrs/logo/`
+(`logoUrl`); `custom` is hydrated from `design` on every response.
 
 `FolderResponse` → `QRFolder`: `id`, `name`, `qr_count` → `qrCount`,
 `total_scans` → `totalScans`, `created_at` / `updated_at`.
@@ -89,8 +90,9 @@ always supplies `error.message`; the frontend displays it verbatim.
   paused and the UI does not claim otherwise.
 - **Static QR** — a non-login, client-side encoding feature; no backend
   storage is needed or requested.
-- **QR design persistence** — coming to the backend soon; the client keeps a
-  local design snapshot keyed by QR id in the meantime.
+- **QR design persistence** — implemented on the backend via `design` JSON on
+  create/patch and `POST /api/v1/qrs/logo/` for uploaded center logos. Static
+  QR history and its design remain browser-local.
 
 ## 5. Verification
 

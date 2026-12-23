@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /create/static
+Allow: /create/dynamic
+Allow: /contributors
+Disallow: /api/
+Disallow: /r/
+Disallow: /my-qrs
+
+Sitemap: https://qr.inovuslabs.org/sitemap.xml

@@ -20,10 +20,12 @@ export function QRCustomizeDialog({
   link,
   onSave,
   onClose,
+  onUploadLogo,
 }: {
   link: DynamicLink;
   onSave: (custom: QRCustomization, destination: string) => void;
   onClose: () => void;
+  onUploadLogo?: (file: File) => Promise<string>;
 }) {
   const [custom, setCustom] = useState<QRCustomization>({
     ...DEFAULT_QR_CUSTOMIZATION,
@@ -78,7 +80,6 @@ export function QRCustomizeDialog({
           <div>
             <p className="mono-label text-[11px] font-medium text-faint">Customize QR</p>
             <h2 className="mt-1 font-display text-[26px] font-normal leading-tight text-ink">{link.name}</h2>
-            <p className="mt-1 break-all text-[13px] font-medium text-accent">{link.resolverUrl || shortUrl(link.slug)}</p>
           </div>
           <button
             onClick={onClose}
@@ -135,6 +136,7 @@ export function QRCustomizeDialog({
               onChange={(patch) => setCustom((c) => ({ ...c, ...patch }))}
               onReset={() => setCustom({ ...DEFAULT_QR_CUSTOMIZATION })}
               ecBumped={isLogoActive(custom, logoImage) && custom.errorCorrection !== "H"}
+              onUploadLogo={onUploadLogo}
             />
           </div>
         </div>

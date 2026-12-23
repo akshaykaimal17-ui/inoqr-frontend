@@ -31,9 +31,13 @@ function MiniQR({ value, size = 88 }: { value: string; size?: number }) {
 }
 
 /* Bespoke per-format artwork — each card gets its own visual language. */
-function ArtShell({ children }: { children: React.ReactNode }) {
+function ArtShell({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
   return (
-    <div className="grid h-[150px] place-items-center overflow-hidden rounded-2xl bg-canvas-soft p-4">
+    <div
+      className={`grid h-[150px] place-items-center overflow-hidden rounded-2xl p-4 ${
+        light ? "bg-[#F3F3F5]" : "bg-canvas-soft"
+      }`}
+    >
       {children}
     </div>
   );
@@ -135,11 +139,15 @@ function FormatArt({ art }: { art: string }) {
   }
 }
 
-function DynamicArt({ art }: { art: string }) {
+function DynamicArt({ art, light = false }: { art: string; light?: boolean }) {
   if (art === "link") {
     return (
-      <ArtShell>
-        <div className="flex items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3.5 py-2.5 text-[12px] font-semibold text-ink shadow-card">
+      <ArtShell light={light}>
+        <div
+          className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-[12px] font-semibold shadow-card ${
+            light ? "border-black/10 bg-white text-[#141414]" : "border-hairline bg-canvas text-ink"
+          }`}
+        >
           <Link2 size={13} className="shrink-0 text-accent" />
           {shortUrl("menu-spring")}
         </div>
@@ -148,12 +156,16 @@ function DynamicArt({ art }: { art: string }) {
   }
   if (art === "retarget") {
     return (
-      <ArtShell>
-        <div className="w-full max-w-[180px] rounded-xl border border-hairline bg-canvas p-3 shadow-card">
+      <ArtShell light={light}>
+        <div
+          className={`w-full max-w-[180px] rounded-xl border p-3 shadow-card ${
+            light ? "border-black/10 bg-white text-[#141414]" : "border-hairline bg-canvas"
+          }`}
+        >
           <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
-            <span className="truncate text-faint line-through">/winter-menu</span>
+            <span className={`truncate line-through ${light ? "text-[#8A8A94]" : "text-faint"}`}>/winter-menu</span>
             <ArrowRight size={12} className="shrink-0 text-accent" />
-            <span className="truncate text-ink">/summer-menu</span>
+            <span className={`truncate ${light ? "text-[#141414]" : "text-ink"}`}>/summer-menu</span>
           </div>
           <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent">
             <PencilLine size={10} /> Saved — code unchanged
@@ -163,9 +175,9 @@ function DynamicArt({ art }: { art: string }) {
     );
   }
   return (
-    <ArtShell>
+    <ArtShell light={light}>
       <div className="flex w-full max-w-[170px] items-end justify-between gap-3">
-        <p className="text-[26px] font-extrabold tracking-tight text-ink">1.2k</p>
+        <p className={`text-[26px] font-extrabold tracking-tight ${light ? "text-[#141414]" : "text-ink"}`}>1.2k</p>
         <div className="flex h-14 flex-1 items-end gap-1">
           {[30, 55, 42, 75, 58, 95, 70].map((h, i) => (
             <div key={i} className="flex-1 rounded-sm bg-accent/80" style={{ height: `${h}%` }} />
@@ -226,35 +238,46 @@ export function LandingPage() {
 
   // Two identical halves make the marquee loop seamless; the second copy is
   // inert so it stays decorative and out of the keyboard/AT order.
-  const railHalf = (duplicate: boolean) => (
-    <div className="flex shrink-0 gap-4 pr-4" aria-hidden={duplicate || undefined} inert={duplicate || undefined}>
-      {tab === "static"
-        ? FORMATS.map((f) => (
-            <Link
-              key={f.id}
-              to="/create/static"
-              className="card w-[240px] shrink-0 p-4 transition-transform duration-base hover:-translate-y-1"
-            >
-              <FormatArt art={f.art} />
-              <p className="mt-4 flex items-center gap-1.5 px-1 text-[15px] font-bold text-ink">
-                <f.icon size={15} className="text-accent" /> {f.label}
-              </p>
-              <p className="mt-1 px-1 text-[13px] leading-relaxed text-muted">{f.desc}</p>
-            </Link>
-          ))
-        : DYNAMIC_CARDS.map((c) => (
-            <Link
-              key={c.title}
-              to="/create/dynamic"
-              className="card w-[280px] shrink-0 p-4 transition-transform duration-base hover:-translate-y-1"
-            >
-              <DynamicArt art={c.art} />
-              <p className="mt-4 px-1 text-[17px] font-bold text-ink">{c.title}</p>
-              <p className="mt-1 px-1 text-[13px] leading-relaxed text-muted">{c.desc}</p>
-            </Link>
-          ))}
-    </div>
-  );
+  const railHalf = (duplicate: boolean) => {
+    // Repeat enough copies per half so each half is wider than any viewport
+    // and the -50% marquee loop never reveals a gap at the right edge.
+    const repeat = tab === "static" ? 3 : 4;
+    return (
+      <div
+        className="flex shrink-0 gap-4 pr-4"
+        aria-hidden={duplicate || undefined}
+        inert={duplicate || undefined}
+      >
+        {Array.from({ length: repeat }).flatMap((_, pass) =>
+          tab === "static"
+            ? FORMATS.map((f) => (
+                <Link
+                  key={`${pass}-${f.id}`}
+                  to="/create/static"
+                  className="card w-[240px] shrink-0 p-4 transition-transform duration-base hover:-translate-y-1"
+                >
+                  <FormatArt art={f.art} />
+                  <p className="mt-4 flex items-center gap-1.5 px-1 text-[15px] font-bold text-ink">
+                    <f.icon size={15} className="text-accent" /> {f.label}
+                  </p>
+                  <p className="mt-1 px-1 text-[13px] leading-relaxed text-muted">{f.desc}</p>
+                </Link>
+              ))
+            : DYNAMIC_CARDS.map((c) => (
+                <Link
+                  key={`${pass}-${c.title}`}
+                  to="/create/dynamic"
+                  className="w-[280px] shrink-0 rounded-xl border border-black/10 bg-white p-4 text-[#141414] shadow-card transition-all duration-base hover:-translate-y-1"
+                >
+                  <DynamicArt art={c.art} light />
+                  <p className="mt-4 px-1 text-[17px] font-bold">{c.title}</p>
+                  <p className="mt-1 px-1 text-[13px] leading-relaxed text-[#5C5C66]">{c.desc}</p>
+                </Link>
+              )),
+        )}
+      </div>
+    );
+  };
 
   return (
     <div>
@@ -323,8 +346,8 @@ export function LandingPage() {
       </section>
 
       {/* TABS + CARD RAIL */}
-      <section className="shell py-10">
-        <MotionReveal className="flex flex-col items-center">
+      <section className="py-10">
+        <MotionReveal className="shell flex flex-col items-center">
           <h2 className="max-w-[640px] text-center font-display text-[34px] font-normal leading-[1.0] tracking-tight text-ink md:text-[48px]">
             Find the right code in seconds.
           </h2>
@@ -343,7 +366,7 @@ export function LandingPage() {
           </div>
         </MotionReveal>
 
-        <div className="card-rail mt-8 overflow-hidden" aria-label="QR types">
+        <div className="card-rail mt-8 w-full overflow-hidden" aria-label="QR types">
           <motion.div
             key={tab}
             initial={{ opacity: 0 }}

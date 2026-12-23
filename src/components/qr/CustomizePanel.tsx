@@ -133,9 +133,17 @@ interface CustomizePanelProps {
   onChange: (patch: Partial<QRCustomization>) => void;
   onReset: () => void;
   ecBumped: boolean;
+  /** Persist an uploaded logo and return its URL (dynamic QR flow). */
+  onUploadLogo?: (file: File) => Promise<string>;
 }
 
-export function CustomizePanel({ value, onChange, onReset, ecBumped }: CustomizePanelProps) {
+export function CustomizePanel({
+  value,
+  onChange,
+  onReset,
+  ecBumped,
+  onUploadLogo,
+}: CustomizePanelProps) {
   const [tab, setTab] = useState<CustomizeTab>("pattern");
   const [dragOver, setDragOver] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -153,11 +161,17 @@ export function CustomizePanel({ value, onChange, onReset, ecBumped }: Customize
     setUploadError(null);
     setUploading(true);
     try {
-      const tile = await fileToLogoTile(file);
-      setUploadName(file.name);
-      onChange({ uploadedLogo: tile, logoType: "upload" });
-    } catch {
-      setUploadError("Could not read that image. Try another file.");
+      if (onUploadLogo) {
+        const url = await onUploadLogo(file);
+        setUploadName(file.name);
+        onChange({ logoUrl: url, uploadedLogo: url, logoType: "upload" });
+      } else {
+        const tile = await fileToLogoTile(file);
+        setUploadName(file.name);
+        onChange({ uploadedLogo: tile, logoType: "upload" });
+      }
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "Could not read that image. Try another file.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -167,7 +181,7 @@ export function CustomizePanel({ value, onChange, onReset, ecBumped }: Customize
   const removeUpload = () => {
     setUploadName(null);
     setUploadError(null);
-    onChange({ uploadedLogo: null, logoType: "none" });
+    onChange({ uploadedLogo: null, logoUrl: null, logoType: "none" });
   };
 
   const gradient = value.fgGradient ?? null;
@@ -423,7 +437,7 @@ export function CustomizePanel({ value, onChange, onReset, ecBumped }: Customize
                       aria-pressed={selected}
                       title={label}
                       aria-label={`${label} logo`}
-                      onClick={() => onChange({ logoType: "builtin", builtinLogo: id })}
+                      onClick={() => onChange({ logoType: "builtin", builtinLogo: id, uploadedLogo: null, logoUrl: null })}
                       className={`grid h-11 place-items-center rounded-md border transition-all duration-fast ${
                         selected
                           ? "border-accent bg-accent/10 text-accent"
@@ -479,7 +493,7 @@ export function CustomizePanel({ value, onChange, onReset, ecBumped }: Customize
                   <span className="block truncate text-[14px] font-semibold text-ink">
                     {uploading ? "Reading image…" : (uploadName ?? "Drop an image here, or click to browse")}
                   </span>
-                  <span className="field-hint !mt-0.5 block">PNG, JPG, or WebP under 2 MB. Stays in your browser.</span>
+                  <span className="field-hint !mt-0.5 block">PNG, JPG, or WebP under 2 MB.</span>
                 </span>
                 {value.logoType === "upload" && value.uploadedLogo && (
                   <button

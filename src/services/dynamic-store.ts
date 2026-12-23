@@ -2,17 +2,40 @@ import { apiFetch, API_BASE_URL } from "./api";
 import type {
   DynamicLink,
   PaginatedResult,
-  QrListQuery,
   QRCustomization,
+  QRErrorCorrection,
+  QREyeBorderStyle,
+  QREyeCenterStyle,
+  QRLogoSize,
+  QRLogoType,
+  QRModuleStyle,
+  QrListQuery,
 } from "../types";
+import { DEFAULT_QR_CUSTOMIZATION } from "../types";
 
 /**
- * Dynamic QR layer backed by the backend (`docs/QR_CODES.md`).
- *
- * The backend stores `name`, `destination`, `folder_id` and a generated
- * `slug`. The only client-side addition is the QR design snapshot (rendering
- * config), kept in localStorage by QR id.
+ * Dynamic QR layer backed by the backend (`inoqr-backend/docs/QR_CODES.md`).
+ * Both QR metadata and styling (`design`) are stored on the backend; uploaded
+ * center logos live at object-storage URLs returned by `/api/v1/qrs/logo/`.
  */
+
+export interface QrDesign {
+  geometryId?: string | null;
+  fgGradient?: QRCustomization["fgGradient"];
+  moduleStyle: string;
+  foregroundColor: string;
+  backgroundColor: string;
+  eyeBorderStyle: string;
+  eyeCenterStyle: string;
+  eyeBorderColor: string;
+  eyeCenterColor: string;
+  logoType: string;
+  builtinLogo: string | null;
+  logoUrl: string | null;
+  logoSize: string;
+  errorCorrection: string;
+  moduleMotif: string;
+}
 
 interface QrApi {
   id: string;
@@ -21,6 +44,7 @@ interface QrApi {
   slug: string;
   destination: string;
   resolver_url: string | null;
+  design: QrDesign | null;
   total_scans: number | null;
   created_at: string;
   updated_at: string;
@@ -33,14 +57,11 @@ interface QrPageApi {
   page_size: number;
 }
 
-export interface QrMeta {
-  custom?: QRCustomization;
-}
-
 export interface CreateQrInput {
   name: string;
   destination: string;
   folderId?: string | null;
+  design?: QrDesign | null;
 }
 
 export interface BulkResult {
@@ -48,37 +69,55 @@ export interface BulkResult {
   moved_count?: number;
 }
 
-const META_KEY = "inoqr-qr-meta";
-
-function loadMeta(): Record<string, QrMeta> {
-  try {
-    const raw = localStorage.getItem(META_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, QrMeta>)
-      : {};
-  } catch {
-    return {};
-  }
+/** Converts frontend customization state into the backend `QrDesign` shape. */
+export function toQrDesign(custom: QRCustomization): QrDesign {
+  const uploadedUrl =
+    custom.logoUrl ??
+    (custom.uploadedLogo && /^https?:\/\//i.test(custom.uploadedLogo)
+      ? custom.uploadedLogo
+      : null);
+  return {
+    geometryId: custom.geometryId ?? null,
+    fgGradient: custom.fgGradient ?? null,
+    moduleStyle: custom.moduleStyle,
+    foregroundColor: custom.foregroundColor.toUpperCase(),
+    backgroundColor: custom.backgroundColor.toUpperCase(),
+    eyeBorderStyle: custom.eyeBorderStyle,
+    eyeCenterStyle: custom.eyeCenterStyle,
+    eyeBorderColor: custom.eyeBorderColor,
+    eyeCenterColor: custom.eyeCenterColor,
+    logoType: custom.logoType,
+    builtinLogo: custom.logoType === "builtin" ? custom.builtinLogo : null,
+    logoUrl: custom.logoType === "upload" ? uploadedUrl : null,
+    logoSize: custom.logoSize,
+    errorCorrection: custom.errorCorrection,
+    moduleMotif: custom.moduleMotif,
+  };
 }
 
-export function getQrMeta(id: string): QrMeta {
-  return loadMeta()[id] ?? {};
-}
-
-/** Merge presentation metadata for one QR code (does not touch backend data). */
-export function setQrMeta(id: string, patch: QrMeta): void {
-  const all = loadMeta();
-  all[id] = { ...all[id], ...patch };
-  try {
-    localStorage.setItem(META_KEY, JSON.stringify(all));
-  } catch {
-    /* storage unavailable — metadata simply won't persist */
-  }
+function fromQrDesign(design: QrDesign): QRCustomization {
+  return {
+    ...DEFAULT_QR_CUSTOMIZATION,
+    geometryId: design.geometryId ?? undefined,
+    fgGradient: design.fgGradient ?? null,
+    moduleStyle: design.moduleStyle as QRModuleStyle,
+    foregroundColor: design.foregroundColor,
+    backgroundColor: design.backgroundColor,
+    eyeBorderStyle: design.eyeBorderStyle as QREyeBorderStyle,
+    eyeCenterStyle: design.eyeCenterStyle as QREyeCenterStyle,
+    eyeBorderColor: design.eyeBorderColor ?? "",
+    eyeCenterColor: design.eyeCenterColor ?? "",
+    logoType: design.logoType as QRLogoType,
+    builtinLogo: design.builtinLogo ?? null,
+    logoUrl: design.logoUrl ?? null,
+    uploadedLogo: design.logoType === "upload" ? design.logoUrl : null,
+    logoSize: design.logoSize as QRLogoSize,
+    errorCorrection: design.errorCorrection as QRErrorCorrection,
+    moduleMotif: design.moduleMotif ?? "none",
+  };
 }
 
 function hydrate(qr: QrApi): DynamicLink {
-  const meta = getQrMeta(qr.id);
   return {
     id: qr.id,
     name: qr.name,
@@ -89,7 +128,7 @@ function hydrate(qr: QrApi): DynamicLink {
     createdAt: qr.created_at,
     updatedAt: qr.updated_at,
     folderId: qr.folder_id ?? null,
-    custom: meta.custom,
+    custom: qr.design ? fromQrDesign(qr.design) : { ...DEFAULT_QR_CUSTOMIZATION },
   };
 }
 
@@ -138,6 +177,7 @@ export async function createQr(input: CreateQrInput): Promise<DynamicLink> {
       name,
       destination: input.destination.trim(),
       folder_id: input.folderId ?? null,
+      design: input.design ?? null,
     }),
   });
   return hydrate(created);
@@ -153,19 +193,31 @@ export async function renameQr(id: string, name: string): Promise<DynamicLink> {
   return hydrate(updated);
 }
 
-/** `folder_id` is no longer accepted here — use `moveQr` for moves. */
+/** `folder_id` is not accepted here — use `moveQr` for moves. */
 export async function updateQr(
   id: string,
-  patch: { name?: string; destination?: string },
+  patch: { name?: string; destination?: string; design?: QrDesign | null },
 ): Promise<DynamicLink> {
-  const body: Record<string, string> = {};
+  const body: Record<string, unknown> = {};
   if (patch.name !== undefined) body.name = patch.name.trim().slice(0, 100);
   if (patch.destination !== undefined) body.destination = patch.destination.trim();
+  if (patch.design !== undefined) body.design = patch.design;
   const updated = await apiFetch<QrApi>(`/api/v1/qrs/${id}/`, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
   return hydrate(updated);
+}
+
+/** Upload a custom center logo and return its backend object-storage URL. */
+export async function uploadQrLogo(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const result = await apiFetch<{ logo_url: string }>("/api/v1/qrs/logo/", {
+    method: "POST",
+    body: form,
+  });
+  return result.logo_url;
 }
 
 /** Dedicated move endpoint (PATCH no longer accepts `folder_id`). */

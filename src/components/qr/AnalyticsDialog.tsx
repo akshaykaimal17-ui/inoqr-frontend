@@ -123,15 +123,17 @@ export function AnalyticsDialog({
           ) : (
             <div className="flex h-[190px] items-end gap-1.5 overflow-x-auto pt-4">
               {data.daily_scans.map((day) => (
-                <div key={day.date} className="group flex min-w-[8px] flex-1 flex-col items-center justify-end gap-1">
+                <div key={day.date} className="group flex h-full min-w-[10px] flex-1 flex-col items-center justify-end gap-1">
                   <span className="text-[10px] font-semibold text-ink opacity-0 transition-opacity group-hover:opacity-100">
                     {day.count}
                   </span>
-                  <div
-                    className="w-full rounded-t bg-accent/80 transition-all group-hover:bg-accent"
-                    style={{ height: `${Math.max(4, (day.count / max) * 100)}%` }}
-                    title={`${day.date}: ${day.count} scans`}
-                  />
+                  <div className="flex h-[130px] w-full items-end">
+                    <div
+                      className="w-full rounded-t bg-accent/80 transition-all group-hover:bg-accent"
+                      style={{ height: `${Math.max(4, (day.count / max) * 100)}%` }}
+                      title={`${day.date}: ${day.count} scans`}
+                    />
+                  </div>
                   <span className="text-[9px] text-faint">{day.date.slice(5)}</span>
                 </div>
               ))}
