@@ -204,8 +204,8 @@ export function DynamicGeneratorPage() {
   if (!user) {
     return (
       <GeneratorLayout
-        title="Dynamic links need an account"
-        lede="Dynamic codes point at a short link you can retarget after printing. Sign in to create and manage them."
+        title="Dynamic QRs need an account"
+        lede="Dynamic QR codes point at a short link you can retarget after printing. Sign in to create and manage them."
         sidebar={
           <div>
             <h2 className="text-[15px] font-bold">Preview</h2>
@@ -311,7 +311,7 @@ export function DynamicGeneratorPage() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h2 className="text-[15px] font-bold tracking-tight">New dynamic link</h2>
+            <h2 className="text-[15px] font-bold tracking-tight">New dynamic QR</h2>
             <p className="field-hint">Point to any URL you can retarget later without reprinting the QR.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -356,7 +356,7 @@ export function DynamicGeneratorPage() {
             </div>
             <FieldError message={formError || undefined} />
             <div className="mt-4">
-              <Button variant="accent" onClick={createLink}>Create dynamic link</Button>
+              <Button variant="accent" onClick={createLink}>Create dynamic QR</Button>
             </div>
           </motion.div>
         )}

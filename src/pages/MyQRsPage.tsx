@@ -659,7 +659,7 @@ export function MyQRsPage() {
               Your QRs live here
             </h1>
             <p className="mx-auto mt-2 max-w-[360px] text-[14px] leading-relaxed text-muted">
-              Sign in to see the dynamic links you've created.
+              Sign in to see the dynamic QRs you've created.
             </p>
           </div>
         </MotionReveal>
