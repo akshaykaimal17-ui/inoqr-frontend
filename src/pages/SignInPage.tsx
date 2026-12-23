@@ -24,7 +24,7 @@ function GoogleG() {
 }
 
 export function SignInPage() {
-  const { user, signInWithGoogle, signInWithGitHub, signOut } = useAuth();
+  const { signInWithGoogle, signInWithGitHub } = useAuth();
   const [loading, setLoading] = useState<"google" | "github" | null>(null);
   const nav = useNavigate();
 
@@ -51,31 +51,20 @@ export function SignInPage() {
           <p className="mono-label text-[11px] font-medium text-faint">INOQR account</p>
           <h1 className="mt-2 font-display text-[32px] font-normal leading-[1.0] tracking-tight">Welcome back</h1>
 
-          {user ? (
-            <div className="mt-6 rounded-md border border-hairline bg-canvas-soft p-4">
-              <p className="text-[14px] font-semibold">Signed in as {user.name}</p>
-              <p className="text-[13px] text-muted">{user.email}</p>
-              <div className="mt-4 flex gap-2">
-                <Button variant="accent" size="sm" onClick={() => nav("/create/dynamic")}>Go to dynamic studio</Button>
-                <Button variant="ghost" size="sm" onClick={() => { void signOut().catch(() => {}); }}>Sign out</Button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-6 space-y-2">
-              <Button variant="outline" className="w-full" loading={loading === "google"} icon={loading !== "google" && <GoogleG />} onClick={() => onProvider("google")}>
-                {loading === "google" ? "Connecting to Google…" : "Continue with Google"}
-              </Button>
-              <Button variant="outline" className="w-full" loading={loading === "github"} icon={loading !== "github" && <GitHubMark />} onClick={() => onProvider("github")}>
-                {loading === "github" ? "Connecting to GitHub…" : "Continue with GitHub"}
-              </Button>
-              <p className="mt-4 text-center text-[12px] leading-relaxed text-faint">
-                By continuing you agree to our{" "}
-                <Link to="/terms" className="font-semibold text-accent hover:underline">Terms of Service</Link>
-                {" "}and{" "}
-                <Link to="/privacy" className="font-semibold text-accent hover:underline">Privacy Policy</Link>.
-              </p>
-            </div>
-          )}
+          <div className="mt-6 space-y-2">
+            <Button variant="outline" className="w-full" loading={loading === "google"} icon={loading !== "google" && <GoogleG />} onClick={() => onProvider("google")}>
+              {loading === "google" ? "Connecting to Google…" : "Continue with Google"}
+            </Button>
+            <Button variant="outline" className="w-full" loading={loading === "github"} icon={loading !== "github" && <GitHubMark />} onClick={() => onProvider("github")}>
+              {loading === "github" ? "Connecting to GitHub…" : "Continue with GitHub"}
+            </Button>
+            <p className="mt-4 text-center text-[12px] leading-relaxed text-faint">
+              By continuing you agree to our{" "}
+              <Link to="/terms" className="font-semibold text-accent hover:underline">Terms of Service</Link>
+              {" "}and{" "}
+              <Link to="/privacy" className="font-semibold text-accent hover:underline">Privacy Policy</Link>.
+            </p>
+          </div>
 
           <div className="mt-6 border-t border-hairline pt-5 text-[13px] text-muted">
             Just need a quick code?{" "}

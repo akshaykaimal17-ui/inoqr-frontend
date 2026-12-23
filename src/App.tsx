@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import { useEffect } from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Footer } from "./components/layout/Footer";
 import { MinimalFooter } from "./components/layout/MinimalFooter";
 import { Navbar } from "./components/layout/Navbar";
@@ -15,7 +15,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { ShortLinkRedirect } from "./pages/ShortLinkRedirect";
 import { SignInPage } from "./pages/SignInPage";
 import { StaticGeneratorPage } from "./pages/StaticGeneratorPage";
-import { AuthProvider } from "./services/auth";
+import { AuthProvider, useAuth } from "./services/auth";
 import { ThemeProvider } from "./services/theme";
 
 function ScrollToTop() {
@@ -24,6 +24,13 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+}
+
+/** Route guard: when signed in, /signin redirects to home. */
+function RequireAnon({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  if (user) return <Navigate to="/" replace />;
+  return <>{children}</>;
 }
 
 function ScrollProgress() {
@@ -57,7 +64,7 @@ function AnimatedRoutes() {
         ) : (
           <Routes location={location}>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/signin" element={<SignInPage />} />
+            <Route path="/signin" element={<RequireAnon><SignInPage /></RequireAnon>} />
             <Route path="/create/static" element={<StaticGeneratorPage />} />
             <Route path="/create/dynamic" element={<DynamicGeneratorPage />} />
             <Route path="/contributors" element={<ContributorsPage />} />
