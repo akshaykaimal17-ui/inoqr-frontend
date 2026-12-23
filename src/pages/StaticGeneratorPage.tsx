@@ -15,6 +15,7 @@ import { motifInner } from "../lib/qr-motifs";
 import { resolveEyeArt, type QREyeArt } from "../lib/qr-art";
 import { customizationKey, isLogoActive } from "../lib/qr-style";
 import type { QRCustomization, StaticFormState } from "../types";
+import { frontendHomeUrl } from "../services/api";
 import { DEFAULT_QR_CUSTOMIZATION } from "../types";
 
 export function StaticGeneratorPage() {
@@ -112,16 +113,8 @@ export function StaticGeneratorPage() {
               value={hasError ? "" : payload}
               filenameBase={filename}
               qrApiRef={qrApiRef}
-              history={{
-                kind: form.kind,
-                label: STATIC_KINDS.find((k) => k.id === form.kind)?.label ?? form.kind,
-                custom,
-              }}
             />
           </div>
-          <p className="mt-4 rounded-md bg-canvas-soft p-3 text-[12px] leading-relaxed text-muted">
-            Denser payloads scan slower. Keep URLs short and prefer error level M unless the code will be printed small or damaged.
-          </p>
         </div>
       }
     >
@@ -232,14 +225,23 @@ export function StaticGeneratorPage() {
           <CustomizePanel
             value={custom}
             onChange={patchCustom}
-            onReset={() => setCustom({ ...DEFAULT_QR_CUSTOMIZATION })}
             ecBumped={isLogoActive(custom, logoImage) && custom.errorCorrection !== "H"}
           />
         </div>
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => { setForm(DEFAULT_STATIC_FORM); setCustom({ ...DEFAULT_QR_CUSTOMIZATION }); setTouched(false); }}>Reset</Button>
+        <Button
+          variant="secondary"
+          disabled={!touched}
+          onClick={() => {
+            setForm({ ...DEFAULT_STATIC_FORM, url: frontendHomeUrl() });
+            setCustom({ ...DEFAULT_QR_CUSTOMIZATION });
+            setTouched(false);
+          }}
+        >
+          Reset
+        </Button>
       </div>
     </GeneratorLayout>
   );
