@@ -68,7 +68,7 @@ export function PrivacyPolicyPage() {
         {
           heading: "What stays in your browser",
           body: [
-            "Your QR design snapshot (patterns, colors, eyes, logo), theme preference and static QR history are saved in this browser's local storage. They are not sent to the backend and do not follow you to another device.",
+            "Your theme preference is saved in this browser's local storage and does not follow you to another device. Dynamic QR designs (patterns, colors, eyes, logo) are stored on the backend with your account. Static QR payloads are not saved by us.",
           ],
         },
         {
@@ -143,7 +143,7 @@ export function CookiePolicyPage() {
         {
           heading: "Saved preferences",
           body: [
-            "Your QR styles, theme and static QR history are saved on your own device. They are not used to track you across other websites.",
+            "Your theme preference is saved on your own device. Dynamic QR styles are stored on the backend with your account. None of these are used to track you across other websites.",
           ],
         },
         {
