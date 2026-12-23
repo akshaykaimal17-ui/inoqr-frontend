@@ -381,25 +381,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="shell py-16 text-center md:py-24">
-        <MotionReveal className="flex flex-col items-center">
-          <h2 className="max-w-[640px] text-balance font-display text-[38px] font-normal leading-[1.0] tracking-tight text-ink md:text-[56px]">
-            Never reprint a QR <em>again.</em>
-          </h2>
-          <p className="mt-4 max-w-[440px] text-[15px] text-muted">
-            Start with a free static code, graduate to dynamic when you need control.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link to="/create/static">
-              <Button variant="primary">Create static QR <ArrowRight size={16} /></Button>
-            </Link>
-            <Link to="/create/dynamic">
-              <Button variant="outline">Create dynamic QR <ArrowRight size={16} /></Button>
-            </Link>
-          </div>
-        </MotionReveal>
-      </section>
     </div>
   );
 }
