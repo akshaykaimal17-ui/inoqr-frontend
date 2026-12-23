@@ -18,6 +18,22 @@ if (!RAW_BASE) {
 /** API origin from `.env`, without a trailing slash. */
 export const API_BASE_URL = RAW_BASE.replace(/\/+$/, "");
 
+/**
+ * Frontend homepage URL used as the initial template link in QR generators.
+ * Uses `VITE_FRONTEND_URL` when configured (e.g. production), otherwise the
+ * browser's current origin (local IP + port in dev). Never invents slugs.
+ */
+export function frontendHomeUrl(): string {
+  const configured = import.meta.env.VITE_FRONTEND_URL;
+  if (configured && typeof configured === "string" && configured.trim()) {
+    return configured.trim().replace(/\/+$/, "") + "/";
+  }
+  if (typeof window !== "undefined" && window.location.origin) {
+    return window.location.origin + "/";
+  }
+  return "http://localhost:5173/";
+}
+
 /** Absolute URL for a backend path (paths must start with `/`). */
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
